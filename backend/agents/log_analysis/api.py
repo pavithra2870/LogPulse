@@ -27,6 +27,15 @@ def stream(run: str = "abnormal", ai: bool = True, dataset: str = "openstack"):
     return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
+@router.get("/eval")
+def evaluation():
+    """Scores from the last run of the evaluation script."""
+    path = config.ROOT / "data" / "processed" / "agent_eval.json"
+    if not path.exists():
+        raise HTTPException(404, "Run: python -m backend.agents.log_analysis.eval_agent")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @router.get("/result")
 def result(run: str = "abnormal", dataset: str = "openstack"):
     """The latest findings for a run: this is what the next agents read."""

@@ -21,15 +21,16 @@ GAP = pd.Timedelta(minutes=20)      # a quiet gap this long ends a burst
 MAX_LEN = pd.Timedelta(minutes=70)  # and a burst is at most this long
 MIN_BLOCKS = 10                     # smaller bursts are set aside
 
-# signal type -> (title, severity, events that raise it, what the alert says)
+# signal type -> (title, severity, events that raise it, what happened to the file pieces)
+# A "block" is shown to people as a "file piece".
 TYPES = {
-    "predicted_failure": ("Blocks predicted to fail", "high", None, "flagged by the early model"),
-    "write_error": ("Write errors", "high", {"E7", "E8", "E10", "E12", "E14"}, "hit an exception while being written"),
-    "stalled_write": ("Writes stalled", "high", None, "still had no 3 copies"),
-    "delete_error": ("Delete errors", "medium", {"E20"}, "could not be deleted because the server no longer had them"),
-    "unexpected_copy": ("Unexpected copies reported", "medium", {"E27", "E28"}, "reported a duplicate or orphan copy"),
-    "empty_packet": ("Empty packets", "medium", {"E13"}, "received empty packets"),
-    "copy_failed": ("Re-copying failed", "medium", {"E17", "E29"}, "could not be copied to another server"),
+    "predicted_failure": ("New data likely to fail", "high", None, "already looked unhealthy within {early}s of being created"),
+    "write_error": ("Errors while saving data", "high", {"E7", "E8", "E10", "E12", "E14"}, "hit an error while being saved"),
+    "stalled_write": ("Backup copies missing", "high", None, "still did not have all 3 copies after {stall} seconds"),
+    "delete_error": ("Delete failed, data not found", "medium", {"E20"}, "could not be deleted because the server did not have them"),
+    "unexpected_copy": ("Extra copies nobody expected", "medium", {"E27", "E28"}, "showed up as a duplicate or leftover copy"),
+    "empty_packet": ("Empty data received", "medium", {"E13"}, "received empty data while being saved"),
+    "copy_failed": ("Copying to another server failed", "medium", {"E17", "E29"}, "could not be copied to another server"),
 }
 
 
@@ -128,27 +129,22 @@ def decide(state):
         top = writes[writes["block"].isin(ids)]["server"].value_counts().head(1)
         server, share = (top.index[0], float(top.iat[0] / len(g))) if len(top) else (None, 0.0)
         hot = bool(server) and share >= max(0.2, 5 * average)
-        if kind == "stalled_write":
-            says_now = f"{says} {models['stall_after_s']:.0f}s after being created"
-        elif kind == "predicted_failure":
-            says_now = f"{says} {models['early_seconds']}s after being created"
-        else:
-            says_now = says
+        says_now = says.format(early=models["early_seconds"], stall=f"{models['stall_after_s']:.0f}")
         facts = {"blocks_when_raised": MIN_BLOCKS, "blocks_total": int(len(g)), "from": str(g["time"].iat[0])[11:16], "to": str(ended)[11:16],
                  "full_model_confirms_percent": round(agree * 100)}
         if hot:
             facts.update(busiest_server=server, blocks_on_that_server_percent=round(share * 100))
         findings.append({
             "type": kind, "title": title, "entity": f"Server {server}" if hot else "Many servers", "severity": severity,
-            "alert_text": f"{MIN_BLOCKS} blocks {says_now}.",
-            "headline": f"{len(g):,} blocks {says_now} between {facts['from']} and {facts['to']}."
-                        + (f" {facts['blocks_on_that_server_percent']}% involve server {server}." if hot else ""),
-            "pending_note": "Still developing. The agent raised this after the first few blocks.",
+            "alert_text": f"{MIN_BLOCKS} file pieces {says_now}.",
+            "headline": f"{len(g):,} file pieces {says_now} ({facts['from']} to {facts['to']})."
+                        + (f" {facts['blocks_on_that_server_percent']}% of them are on server {server}." if hot else ""),
+            "pending_note": f"Still happening. This alert was raised after the first {MIN_BLOCKS}; more may follow.",
             "detected_at": raised, "confirmed_at": ended, "lead_time_s": None,
             "confidence": "high" if agree >= 0.8 else "medium" if agree >= 0.4 else "low",
             "facts": facts, "blocks": ids.tolist(), "evidence": evidence(lines, g, kind, ended),
             "detectors": ["early model (first %ds)" % models["early_seconds"] if kind == "predicted_failure" else "live rule", "full CatBoost model (confirmation)"],
-            "truth_note": f"{int(ids.map(truth).sum()):,} of {len(g):,} are failures in the labels",
+            "truth_note": f"{int(ids.map(truth).sum()):,} of {len(g):,} really failed",
         })
     findings.sort(key=lambda f: f["detected_at"])
     for i, f in enumerate(findings, 1):

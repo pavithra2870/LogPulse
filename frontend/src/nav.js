@@ -5,7 +5,7 @@ export const DEFAULT_DATASET = "openstack";
 export function readRoute() {
   const [section, dataset, page, ...rest] = window.location.pathname.replace(/^\//, "").split("/");
   return {
-    section: section === "data" ? "data" : "agent",
+    section: section === "data" || section === "results" ? section : "agent",
     dataset: dataset === "hdfs" ? "hdfs" : DEFAULT_DATASET,
     page: page || "overview",
     arg: decodeURIComponent(rest.join("/")),
@@ -17,4 +17,4 @@ export function navigate(path) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 export const go = (page, arg) => navigate(`/data/${readRoute().dataset}/${page}${arg ? `/${encodeURIComponent(arg)}` : ""}`);
-export const switchDataset = (d) => navigate(readRoute().section === "data" ? `/data/${d}/overview` : `/agent/${d}`);
+export const switchDataset = (d) => navigate(readRoute().section === "data" ? `/data/${d}/overview` : `/${readRoute().section}/${d}`);

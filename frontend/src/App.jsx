@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { go, navigate, readRoute, switchDataset } from "./nav.js";
 import Agent from "./pages/Agent.jsx";
+import Results from "./pages/Results.jsx";
 import { PageHead } from "./ui.jsx";
 import Overview from "./pages/Overview.jsx";
 import Explore, { HExplore } from "./pages/Explore.jsx";
@@ -90,7 +91,8 @@ export default function App() {
           ))}
         </div>
         <div className="nav-label">Agents</div>
-        <button className={`nav-item ${!isData ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>1 · Log analysis</button>
+        <button className={`nav-item ${route.section === "agent" ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>1 · Log analysis</button>
+        <button className={`nav-item ${route.section === "results" ? "active" : ""}`} onClick={() => navigate(`/results/${route.dataset}`)}>Results and evals</button>
         <div className="nav-label">Data</div>
         <button className={`nav-item ${isData ? "active" : ""}`} onClick={() => navigate(`/data/${route.dataset}/overview`)}>Dataset analysis</button>
         {isData && (
@@ -101,7 +103,7 @@ export default function App() {
           </div>
         )}
       </aside>
-      <main className="main">{isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
+      <main className="main">{isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : route.section === "results" ? <Results dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
     </div>
   );
 }
