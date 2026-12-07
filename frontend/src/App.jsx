@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { go, readRoute, switchDataset } from "./nav.js";
+import { go, navigate, readRoute, switchDataset } from "./nav.js";
+import Agent from "./pages/Agent.jsx";
 import { PageHead } from "./ui.jsx";
 import Overview from "./pages/Overview.jsx";
 import Explore, { HExplore } from "./pages/Explore.jsx";
@@ -66,12 +67,13 @@ export default function App() {
   const [route, setRoute] = useState(readRoute);
   useEffect(() => {
     const on = () => { setRoute(readRoute()); window.scrollTo(0, 0); };
-    window.addEventListener("hashchange", on);
-    return () => window.removeEventListener("hashchange", on);
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
   }, []);
   const ds = DATASETS[route.dataset];
   const page = ds.pages.find((p) => p.id === route.page) || ds.pages[0];
   const Page = page.el;
+  const isData = route.section === "data";
   return (
     <div className="app">
       <aside className="sidebar">
@@ -87,12 +89,19 @@ export default function App() {
             <button key={id} className={id === route.dataset ? "on" : ""} aria-pressed={id === route.dataset} onClick={() => switchDataset(id)}>{d.name}<small>{d.sub}</small></button>
           ))}
         </div>
-        <div className="nav-label">Analysis</div>
-        {ds.pages.map((p) => (
-          <button key={p.id} className={`nav-item ${p === page ? "active" : ""}`} onClick={() => go(p.id)}>{p.label}</button>
-        ))}
+        <div className="nav-label">Agents</div>
+        <button className={`nav-item ${!isData ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>1 · Log analysis</button>
+        <div className="nav-label">Data</div>
+        <button className={`nav-item ${isData ? "active" : ""}`} onClick={() => navigate(`/data/${route.dataset}/overview`)}>Dataset analysis</button>
+        {isData && (
+          <div style={{ paddingLeft: 10 }}>
+            {ds.pages.map((p) => (
+              <button key={p.id} className={`nav-item ${p === page ? "active" : ""}`} onClick={() => go(p.id)}>{p.label}</button>
+            ))}
+          </div>
+        )}
       </aside>
-      <main className="main"><Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /></main>
+      <main className="main">{isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
     </div>
   );
 }

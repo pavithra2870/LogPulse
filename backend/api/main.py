@@ -10,10 +10,12 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.agents.log_analysis.api import router as agent_router
 from backend.data import config
 
 app = FastAPI(title="LogPulse API", version="1.0", description="OpenStack log analysis results (Milestone 1)")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
+app.include_router(agent_router)
 
 SECTIONS = ["overview", "insights", "quality", "services", "templates", "timeline", "latency",
             "incidents", "lifecycle", "sessions", "anomalies", "evaluation"]

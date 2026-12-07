@@ -1,10 +1,20 @@
-// Routes look like  #/<dataset>/<page>/<arg>
+// Routes:  /agent/<dataset>              Agent 1: log analysis
+//          /data/<dataset>/<page>/<arg>  Milestone 1 dataset analysis
 export const DEFAULT_DATASET = "openstack";
-const parts = () => window.location.hash.replace(/^#\/?/, "").split("/");
 
 export function readRoute() {
-  const [dataset, page, ...rest] = parts();
-  return { dataset: dataset === "hdfs" ? "hdfs" : DEFAULT_DATASET, page: page || "overview", arg: rest.join("/") };
+  const [section, dataset, page, ...rest] = window.location.pathname.replace(/^\//, "").split("/");
+  return {
+    section: section === "data" ? "data" : "agent",
+    dataset: dataset === "hdfs" ? "hdfs" : DEFAULT_DATASET,
+    page: page || "overview",
+    arg: decodeURIComponent(rest.join("/")),
+  };
 }
-export const go = (page, arg) => { window.location.hash = `/${readRoute().dataset}/${page}${arg ? `/${arg}` : ""}`; };
-export const switchDataset = (d) => { window.location.hash = `/${d}/overview`; };
+
+export function navigate(path) {
+  window.history.pushState({}, "", path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}
+export const go = (page, arg) => navigate(`/data/${readRoute().dataset}/${page}${arg ? `/${encodeURIComponent(arg)}` : ""}`);
+export const switchDataset = (d) => navigate(readRoute().section === "data" ? `/data/${d}/overview` : `/agent/${d}`);
