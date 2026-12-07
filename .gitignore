@@ -1,3 +1,9 @@
-data/
-m2_inputs/
+.env
+venv/
+node_modules/
 __pycache__/
+/data/
+/m2_inputs/
+frontend/dist/
+*.log
+*.pyc

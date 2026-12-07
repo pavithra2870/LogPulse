@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" font-family="'Work Sans', 'Segoe UI', Arial, sans-serif" role="img"><title>OpenStack funnels</title><rect width="1400" height="1060" fill="#fbf6ea"/><text x="30" y="44" font-size="24" fill="#2a1f14" font-weight="800" text-anchor="start">From all logs to the real failures</text>
+<text x="30" y="70" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">How we narrowed the search. Bar widths use a log scale so the small steps stay visible.</text>
+<polygon points="280.0,92 700.0,92 676.0911792789079,150 303.9088207210921,150" fill="#6b4423"/>
+<text x="30" y="128" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">All log lines</text>
+<text x="845" y="128" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">207,820</text>
+<text x="880" y="118" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Everything the cloud wrote: API calls,</text>
+<text x="880" y="139" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">background jobs and VM activity</text>
+<polygon points="303.9088207210921,156 676.0911792789079,156 620.950440352065,214 359.04955964793504,214" fill="#6b4423"/>
+<text x="30" y="192" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Lines about a VM</text>
+<text x="845" y="192" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">51,553</text>
+<text x="880" y="182" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Only these name a VM, so only these</text>
+<text x="880" y="203" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">can tell us how one VM behaved</text>
+<polygon points="359.04955964793504,220 620.950440352065,220 520.7298432381509,278 459.27015676184914,278" fill="#6b4423"/>
+<text x="30" y="256" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">VMs</text>
+<text x="845" y="256" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,069</text>
+<text x="880" y="246" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Grouped about 25 lines into the story</text>
+<text x="880" y="267" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">of each VM</text>
+<polygon points="459.27015676184914,284 520.7298432381509,284 517.6029096539083,342 462.3970903460917,342" fill="#6b4423"/>
+<text x="30" y="320" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">VMs flagged as slow</text>
+<text x="845" y="320" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">5</text>
+<text x="880" y="310" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">A boot step far slower than normal; the</text>
+<text x="880" y="331" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">slowest normal VM took 15.3s</text>
+<polygon points="462.3970903460917,348 517.6029096539083,348 517.6029096539083,406 462.3970903460917,406" fill="#a8481f"/>
+<text x="30" y="384" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Confirmed failures</text>
+<text x="845" y="384" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">4</text>
+<text x="880" y="374" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">All of the labelled failures, with</text>
+<text x="880" y="395" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">one extra alarm</text>
+<rect x="30" y="418" width="1340" height="50" rx="6" fill="#e3d3ae" stroke="#cdbd9a"/>
+<text x="50" y="449" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">207,820 lines became 5 alarms, and 4 were real. An engineer reads 5 VM stories instead of every line.</text>
+<text x="30" y="542" font-size="24" fill="#2a1f14" font-weight="800" text-anchor="start">Where do VMs drop out?</text>
+<text x="30" y="568" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">VMs that reach each stage of their life. Bar widths are to scale.</text>
+<polygon points="280.0,590 700.0,590 699.5940067665539,648 280.4059932334461,648" fill="#5f6d1f"/>
+<text x="30" y="626" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">VM seen in logs</text>
+<text x="845" y="626" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,069</text>
+<text x="880" y="626" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Every VM named in the logs</text>
+<polygon points="280.4059932334461,654 699.5940067665539,654 699.4925084581923,712 280.50749154180767,712" fill="#5f6d1f"/>
+<text x="30" y="690" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Resources claimed</text>
+<text x="845" y="690" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,065</text>
+<text x="880" y="690" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">A few VMs began before the log did</text>
+<polygon points="280.50749154180767,718 699.4925084581923,718 699.4925084581923,776 280.50749154180767,776" fill="#5f6d1f"/>
+<text x="30" y="754" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">VM started</text>
+<text x="845" y="754" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,064</text>
+<text x="880" y="754" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">This is the step that slows in failures</text>
+<polygon points="280.50749154180767,782 699.4925084581923,782 699.2895118414693,840 280.71048815853067,840" fill="#5f6d1f"/>
+<text x="30" y="818" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Ready to use</text>
+<text x="845" y="818" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,064</text>
+<text x="880" y="818" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">No VM is lost here</text>
+<polygon points="280.71048815853067,846 699.2895118414693,846 699.2895118414693,904 280.71048815853067,904" fill="#5f6d1f"/>
+<text x="30" y="882" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Shutdown requested</text>
+<text x="845" y="882" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,062</text>
+<text x="880" y="882" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">A few were still running at the end</text>
+<polygon points="280.71048815853067,910 699.2895118414693,910 699.2895118414693,968 280.71048815853067,968" fill="#5f6d1f"/>
+<text x="30" y="946" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Destroyed cleanly</text>
+<text x="845" y="946" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">2,062</text>
+<text x="880" y="936" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Only 7 incomplete, none a confirmed</text>
+<text x="880" y="957" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">failure</text>
+<rect x="30" y="980" width="1340" height="50" rx="6" fill="#e3d3ae" stroke="#cdbd9a"/>
+<text x="50" y="1011" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">All 4 failed VMs finish every stage. They are slow (22 to 44s), not stuck, so we must measure time.</text></svg>

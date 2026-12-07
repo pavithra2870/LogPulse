@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 932" font-family="'Work Sans', 'Segoe UI', Arial, sans-serif" role="img"><title>HDFS funnels</title><rect width="1400" height="932" fill="#fbf6ea"/><text x="30" y="44" font-size="24" fill="#2a1f14" font-weight="800" text-anchor="start">From all logs to the real failures</text>
+<text x="30" y="70" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">How we narrowed the search. Bar widths use a log scale so the small steps stay visible.</text>
+<polygon points="280.0,92 700.0,92 661.6080307694513,150 318.3919692305487,150" fill="#6b4423"/>
+<text x="30" y="128" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">All log lines</text>
+<text x="845" y="128" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">11,175,629</text>
+<text x="880" y="128" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">38.7 hours from a 203-server cluster</text>
+<polygon points="318.3919692305487,156 661.6080307694513,156 617.3802350622219,214 362.6197649377781,214" fill="#6b4423"/>
+<text x="30" y="192" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Blocks</text>
+<text x="845" y="192" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">575,061</text>
+<text x="880" y="182" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Grouped about 19 lines into the story</text>
+<text x="880" y="203" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">of each block</text>
+<polygon points="362.6197649377781,220 617.3802350622219,220 615.9211364842189,278 364.0788635157811,278" fill="#6b4423"/>
+<text x="30" y="256" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Blocks flagged</text>
+<text x="845" y="256" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">18,848</text>
+<text x="880" y="246" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Logged a risky event, or confirmed</text>
+<text x="880" y="267" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">fewer than 3 copies</text>
+<polygon points="364.0788635157811,284 615.9211364842189,284 615.9211364842189,342 364.0788635157811,342" fill="#a8481f"/>
+<text x="30" y="320" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Real failures</text>
+<text x="845" y="320" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">16,838</text>
+<text x="880" y="310" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">2,010 alarms were false, mostly from</text>
+<text x="880" y="331" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">harmless extra copying</text>
+<rect x="30" y="354" width="1340" height="50" rx="6" fill="#e3d3ae" stroke="#cdbd9a"/>
+<text x="50" y="385" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">11.2 million lines became 18,848 alarms. 89% were real overall, and 80% in the test half.</text>
+<text x="30" y="478" font-size="24" fill="#2a1f14" font-weight="800" text-anchor="start">Where do failed blocks drop out?</text>
+<text x="30" y="504" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Failed blocks that pass each stage of a healthy write. Bar widths are to scale.</text>
+<polygon points="280.0,526 700.0,526 663.1333887635111,584 316.8666112364889,584" fill="#5f6d1f"/>
+<text x="30" y="562" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">Failed blocks</text>
+<text x="845" y="562" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">16,838</text>
+<text x="880" y="562" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Every block labelled as failed</text>
+<polygon points="316.8666112364889,590 663.1333887635111,590 622.7871481173536,648 357.2128518826464,648" fill="#5f6d1f"/>
+<text x="30" y="626" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">2nd copy started</text>
+<text x="845" y="626" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">13,882</text>
+<text x="880" y="616" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">2,956 lost: the write went quiet after</text>
+<text x="880" y="637" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">the first copy</text>
+<polygon points="357.2128518826464,654 622.7871481173536,654 622.1261432474166,712 357.87385675258344,712" fill="#5f6d1f"/>
+<text x="30" y="690" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">3rd copy started</text>
+<text x="845" y="690" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">10,647</text>
+<text x="880" y="680" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">3,235 lost, nearly all with a write</text>
+<text x="880" y="701" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">exception</text>
+<polygon points="357.87385675258344,718 622.1261432474166,718 491.5,776 488.5,776" fill="#5f6d1f"/>
+<text x="30" y="754" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">All 3 copies received</text>
+<text x="845" y="754" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">10,594</text>
+<text x="880" y="744" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Only 53 lost: once all 3 start, the</text>
+<text x="880" y="765" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">write nearly always finishes</text>
+<polygon points="488.5,782 491.5,782 491.5,840 488.5,840" fill="#5f6d1f"/>
+<text x="30" y="818" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">No risky event later</text>
+<text x="845" y="818" font-size="20" fill="#2a1f14" font-weight="800" text-anchor="end">0</text>
+<text x="880" y="808" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">The other 10,594 hit trouble later, in</text>
+<text x="880" y="829" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">deleting, copying or reporting</text>
+<rect x="30" y="852" width="1340" height="50" rx="6" fill="#e3d3ae" stroke="#cdbd9a"/>
+<text x="50" y="883" font-size="17" fill="#2a1f14" font-weight="700" text-anchor="start">37% of failures drop out while writing. All 558,223 healthy blocks finish, so a missing copy is an early sign.</text></svg>
