@@ -31,7 +31,7 @@ SPECIALISTS = {
         "title": "Correlation", "tools": [t.link_events, t.find_common_factors, t.build_timeline, t.find_similar_past],
         "default": lambda inc: ["link_events", "find_common_factors", "build_timeline", "find_similar_past"],
         "prompt": "You are the correlation analyst for an HDFS storage cluster. You find what is CONNECTED: linked events, shared servers or folders, and the order of events."
-                  " Say 'linked' or 'likely', never 'caused'. For an incident use link_events, find_common_factors and build_timeline."},
+                  " Say 'linked' or 'likely', never 'caused'. A link whose check is not 'kept' was rejected: do not call it linked. For an incident use link_events, find_common_factors and build_timeline."},
     "prediction": {
         "title": "Prediction", "tools": [t.predict_new_pieces, t.forecast, t.rank_server_risk],
         "default": lambda inc: ["forecast", "predict_new_pieces", "rank_server_risk"],
@@ -39,7 +39,7 @@ SPECIALISTS = {
     "recommendation": {
         "title": "Recommendation", "tools": [t.rank_actions, t.estimate_impact],
         "default": lambda inc: ["estimate_impact", "rank_actions"],
-        "prompt": "You are the recommendation analyst for an HDFS storage cluster. You say how bad it is and what to DO, only from the runbook tool. If nothing is needed, say that."
+        "prompt": "You are the recommendation analyst for an HDFS storage cluster. You say how bad it is and what to DO, only from the runbook tool. If nothing is needed, say that. Never suggest an action marked rejected_before."
                   " Use estimate_impact and rank_actions together."},
 }
 
@@ -73,6 +73,8 @@ def build(name):
             r = AIMessage("")
         if not done and not r.tool_calls:           # must look at the data first
             r = AIMessage("", tool_calls=_calls(default))
+        elif not done and name == "log_analysis" and config["configurable"].get("incident_id") and all(c["name"] != "describe_incident" for c in r.tool_calls):
+            r = AIMessage(r.content, tool_calls=r.tool_calls + _calls(["describe_incident"]))      # an incident question always reads the incident
         return {"messages": [r], "rounds": state["rounds"] + 1}
 
     def next_step(state):

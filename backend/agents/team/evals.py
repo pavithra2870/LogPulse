@@ -7,9 +7,12 @@ The failure labels are used only here, to score. Writes data/processed/team_eval
 import calendar
 import json
 import re
+from collections import Counter
 import statistics as st
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -19,7 +22,7 @@ from backend.live import detector as D
 from backend.live.engine import ENGINE as E
 
 from . import analysis as A
-from . import llm, specialists, supervisor, verify
+from . import llm, memory, specialists, supervisor, verify
 
 DAY = "2008-11-11 "
 OUT = config.DATA_DIR / "processed" / "team_eval.json"
@@ -61,7 +64,7 @@ def eval_correlation():
         as_of = min(i["last"], E.clock)
         d = A.link_events(as_of, i["id"])["data"].get("links", [])
         f = A.find_common_factors(as_of, i["id"])["data"]
-        top = next((x for x in d if x["event"].startswith("Mass cleanup")), None)
+        top = next((x for x in d if x["event"].startswith("Mass cleanup") and x["check"] == "kept"), None)
         truth.append({"incident": i["id"], "linked": bool(top), "cleanup_first": bool(top and top["order"] == "before"), "seconds": top["gap_seconds"] if top else None, "folder_ok": bool(top and top["event"].endswith(f.get("main_folder", "?")))})
     # negative control: fake incidents made of random healthy pieces
     rng, db = np.random.default_rng(0), A.ro()
@@ -83,9 +86,9 @@ def eval_correlation():
             E.by_kind["write_error"] = keep
     # no-link control: incidents of other kinds should not be tied to a cleanup
     other = [i for i in E.incidents if "delete_error" not in i["kinds"]]
-    wrong = sum(any(x["event"].startswith("Mass cleanup") for x in A.link_events(min(i["last"], E.clock), i["id"])["data"].get("links", [])) for i in other)
+    wrong = sum(any(x["event"].startswith("Mass cleanup") and x["check"] == "kept" for x in A.link_events(min(i["last"], E.clock), i["id"])["data"].get("links", [])) for i in other)
     r = {"bursts": len(bursts), "linked_to_cleanup": sum(t["linked"] for t in truth), "right_folder": sum(t["folder_ok"] for t in truth), "cleanup_came_first": sum(t["cleanup_first"] for t in truth),
-         "gaps_seconds": [t["seconds"] for t in truth], "random_groups": trials, "false_factors_on_random": false_factor, "other_incidents": len(other), "wrong_cleanup_links": wrong}
+         "gaps_seconds": [t["seconds"] for t in truth], "link_checks": dict(Counter(x["check"] for i in E.incidents for x in A.link_events(min(i["last"], E.clock), i["id"])["data"].get("links", []))), "random_groups": trials, "false_factors_on_random": false_factor, "other_incidents": len(other), "wrong_cleanup_links": wrong}
     show("correlation", linked=f"{r['linked_to_cleanup']}/{r['bursts']}", first=r["cleanup_came_first"], gaps=r["gaps_seconds"], false_factors=f"{false_factor}/{trials}", wrong_links=f"{wrong}/{len(other)}")
     R["agents"]["correlation"] = r
 
@@ -413,6 +416,7 @@ def eval_ai_off():
 
 def main():
     quick, t0 = "--quick" in sys.argv, time.time()
+    memory.PATH = Path(tempfile.mkdtemp()) / "decisions.jsonl"      # score the runbooks, not what someone clicked
     print("Replaying the whole test period ...", flush=True)
     E.run_until("2008-11-11 11:17:00")
     failed, new_failed = labels()

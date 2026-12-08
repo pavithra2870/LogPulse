@@ -6,6 +6,7 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 
+from .. import mask
 from . import config
 
 PLAYBOOK = {  # used when AI is off, unavailable, or fails the check
@@ -119,13 +120,13 @@ def explain_all(findings):
             try:
                 r = clients[(i + attempt) % len(clients)].chat.completions.create(
                     model=model, temperature=0.1, max_tokens=1500, extra_body=extra,
-                    messages=[{"role": "user", "content": prompt}])
+                    messages=[{"role": "user", "content": mask.hide(prompt)}])
                 found = re.search(r"\{.*\}", r.choices[0].message.content or "", re.S)
                 if not found:
                     raise ValueError("no JSON in reply")
                 ans = json.loads(found.group(0))
                 plain = str.maketrans({"\u2019": "'", "\u2010": "-", "\u2011": "-", "\u202f": " ", "\u00a0": " "})
-                return f, key, {k: str(ans[k]).translate(plain).strip() for k in ("summary", "likely_cause", "next_step")}, "from_ai"
+                return f, key, {k: mask.show(str(ans[k]).translate(plain)).strip() for k in ("summary", "likely_cause", "next_step")}, "from_ai"
             except Exception as e:
                 print(f"  AI explanation attempt {attempt + 1} failed for {f['id']}: {type(e).__name__}")
         return f, key, None, "failed"

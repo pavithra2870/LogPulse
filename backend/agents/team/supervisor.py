@@ -51,16 +51,20 @@ REVIEW = ("You are the supervisor. Read the question and what your specialists f
 WRITER = ("You are LogPulse, the advisor for an HDFS storage cluster. Write the final answer from the specialists' findings only."
           " At most 3 short sentences in plain English: answer the question first, then the most useful next fact."
           " Copy numbers, times, servers and folders exactly; never calculate. A 'file piece' is an HDFS block."
-          " Say events are 'linked' or 'likely', never that one 'caused' another. No greetings, no bullet points, no headings. If the findings do not cover something, say you could not see it; never claim it did not happen.")
+          " Say events are 'linked' or 'likely', never that one 'caused' another. Never suggest an action marked rejected_before. No greetings, no bullet points, no headings. If the findings do not cover something, say you could not see it; never claim it did not happen.")
 KEYWORDS = {
     "recommendation": r"\b(to do|i do|we do|fix|action|recommend|should|solve|urgent|danger|serious|bad|impact|safe)\b",
-    "correlation": r"\b(why|connect\w*|relat\w*|link\w*|cause\w*|share|common|before|first|timeline|together|similar)\b",
+    "correlation": r"\b(why|connect\w*|relat\w*|link\w*|cause\w*|share|common|before|first|timeline|together|similar|pattern|seen|folder\w*)\b",
     "prediction": r"\b(next|predict\w*|future|will|worse|risk\w*|likely|forecast|soon)\b",
     "log_analysis": r"\b(what|wrong|happen\w*|error\w*|log\w*|show|find|search|incident\w*|anomal\w*|normal|problem\w*|blk_\S+|status|how many)\b",
 }
 UNSURE = re.compile(r"could(n't| not)|can('t|not)|do(es)?(n't| not) (show|say|specify|include|identify|contain)|no (information|data|details)|not (available|shown|specified|identified)", re.I)
 EVERYTHING = re.compile(r"\b(everything|full investigation|investigate (it )?(all|fully)|all (four )?agents)\b", re.I)
 SMALL_TALK = re.compile(r"^\s*(hi|hello|hey|thanks?|thank you|ok(ay)?|cool|great|bye|who are you\??|what can you do\??)[\s!.]*$", re.I)
+
+
+# Words that mean the question is about this cluster. The supervisor may not answer such a question by itself.
+ABOUT = re.compile(r"delet|error|\blogs?\b|server|folder|block|blk_|piece|cop(y|ied|ies)|incident|inc-\d|cleanup|anomal|fail|\bdata\b|grep|search|wrong|broke|weird|problem|happen|pattern|\bseen\b|urgent|wake|ignore|\bfix", re.I)
 
 
 def add(old, new):
@@ -139,9 +143,10 @@ def supervisor(state, config):
         out["route"] = "ai"
         if plan:
             out["plan"] = plan
-        elif any(x["name"] == "reply_directly" for x in r.tool_calls) or SMALL_TALK.match(q) or not any(re.search(rx, q.lower()) for rx in KEYWORDS.values()):
-            out["reply"] = said.strip() or "I watch this storage cluster's logs. Ask me what is wrong, why, what is next, or what to do."
-        else:               # the AI tried to answer by itself: hand it over anyway
+        elif SMALL_TALK.match(q) or not ABOUT.search(q):
+            chose = any(x["name"] == "reply_directly" for x in r.tool_calls)
+            out["reply"] = (said.strip() if chose else "") or "I watch this storage cluster's logs. Ask me what is wrong, why, what is next, or what to do."
+        else:               # the AI tried to answer a cluster question by itself: hand it over anyway
             out.update(plan=[{"agent": n, "task": q} for n in by_keywords(q)], route="code")
     except llm.Unavailable:
         if SMALL_TALK.match(q):

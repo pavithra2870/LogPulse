@@ -11,7 +11,7 @@ import traceback
 from backend.live import detector as D
 from backend.live.engine import ENGINE
 
-from . import bus, supervisor
+from . import bus, memory, supervisor
 
 CHATS = {}                       # id -> chat
 _jobs, _n = queue.PriorityQueue(), itertools.count()
@@ -108,8 +108,9 @@ def investigate(iid):
     return chat
 
 
-def decide(iid, action, decision):
+def decide(iid, action, decision, action_id, problem):
     i = ENGINE.incident(iid)
+    memory.record(iid, D.text(i["opened"]), problem, action_id, action, decision)
     i["decisions"] = [d for d in i["decisions"] if d["action"] != action] + [{"action": action, "decision": decision, "time": D.text(ENGINE.clock)}]
     ENGINE.publish({"type": "incident", "incident": ENGINE.public(i), "what": "decision"})
 

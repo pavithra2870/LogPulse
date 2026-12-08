@@ -14,9 +14,9 @@ from scipy import stats
 
 from backend import config
 from backend.live import detector as D
-from backend.live.engine import ENGINE, connect
+from backend.live.engine import ENGINE, connect, level
 
-from .runbook import RUNBOOK
+from . import memory, runbook
 
 T = D.TITLES
 
@@ -107,6 +107,21 @@ def _shape(message):
     return "".join("#" if ch.isdigit() else ch for ch in message).replace("blk_-", "blk_")
 
 
+SERVICES = {"dfs.DataNode$DataXceiver": "data server, receiving", "dfs.DataNode$BlockReceiver": "data server, writing", "dfs.DataNode$PacketResponder": "data server, confirming",
+            "dfs.FSDataset": "data server, disk storage", "dfs.FSNamesystem": "manager", "dfs.PendingReplicationBlocks$PendingReplicationMonitor": "manager, copy queue"}
+
+
+def context(as_of, sig):
+    """Which services reported the problems, and how many servers hold the affected pieces."""
+    used = Counter(x.get("service") for v in sig.values() for x in v if x.get("service"))
+    db = ro()
+    use_ids(db, list({x["block"] for v in sig.values() for x in v}))
+    held = db.execute("select server,count(distinct block_id) from copies where block_id in c and t<=? group by 1 order by 2 desc", (D.text(as_of),)).fetchall()
+    total = db.execute("select count(*) from c").fetchone()[0] or 1
+    most = f"{held[0][0]}, holding {100 * held[0][1] / total:.1f}% of the affected pieces" if held else "unknown"
+    return [f"{SERVICES.get(s, s)} ({s.split('.')[-1].split('$')[-1]})" for s, _ in used.most_common(3)] or ["our own detector"], len(held), most
+
+
 def describe_incident(as_of, incident_id=None):
     i = get(incident_id, as_of)
     if not i:
@@ -121,14 +136,17 @@ def describe_incident(as_of, incident_id=None):
     example = next(x["message"] for x in sig[main] if _shape(x["message"]) == common)
     k = i["kinds"][main]
     folder = Counter(ENGINE.folder_of(x["block"]) for x in sig[main]).most_common(1)[0][0]
-    waves = [f"{c['folder']} at {D.text(c['start'])[11:]}" for c in ENGINE.cleanups if c["t"] <= as_of and -120 <= sig[main][0]["t"] - c["start"] <= 900]
+    took_off = sig[main][min(D.MIN_COUNT, len(sig[main])) - 1]["t"]      # when the burst took off, not one stray line
+    waves = [f"{c['folder']} was mass deleted from {D.text(c['start'])[11:]}, {int(took_off - c['start'])} seconds before the errors took off"
+             for c in ENGINE.cleanups if c["t"] <= as_of and c["folder"] == folder and 0 <= took_off - c["start"] <= 900]
     n = len({x["block"] for v in sig.values() for x in v})
+    services, servers, most = context(as_of, sig)
     say = f"{n:,} file pieces: {T[main].lower()}, first seen at {clock(sig[main][0]['t'])}; usual is about {round(k['usual'])} in 5 minutes."
     return out(say, {"incident": i["id"], "title": i["title"], "pieces": n, "by_problem": {T[q]: len(v) for q, v in sig.items()},
-                     "usual_per_5_min": round(k["usual"]), "first_seen": clock(sig[main][0]["t"]), "latest": clock(sig[main][-1]["t"]), "example_line": example, "main_folder": folder, "mass_cleanups_nearby": waves or "none found in the 15 minutes before"},
+                     "usual_per_5_min": round(k["usual"]), "first_seen": clock(sig[main][0]["t"]), "latest": clock(sig[main][-1]["t"]), "example_line": example, "main_folder": folder, "reported_by": services, "servers_holding_these_pieces": servers, "server_holding_the_most": most, "cleanup_of_this_folder": waves[-1] if waves else "none found in the 15 minutes before"},
                {"type": "logs", "title": f"Proof: {len(sig[main]):,} pieces with this problem",
                 "lines": [{"time": D.text(x["t"])[11:], "text": x["message"]} for x in sig[main][:8]],
-                "stats": [["Pieces", f"{n:,}"], ["Usual in 5 min", round(k["usual"])], ["First seen", clock(sig[main][0]["t"])]]})
+                "stats": [["Pieces", f"{n:,}"], ["Usual in 5 min", round(k["usual"])], ["First seen", clock(sig[main][0]["t"])], ["Reported by", services[0]], ["Servers involved", servers], ["Folder", folder]]})
 
 
 def search_logs(as_of, text, start=None, end=None, limit=12):
@@ -254,29 +272,49 @@ def link_events(as_of, incident_id=None):
     mine = {x["block"]: x["t"] for x in sig[main]}
     folders = Counter(ENGINE.folder_of(b) for b in mine)
 
-    def strength(p):
-        return "strong" if p >= 0.5 else "weak"
+    db = ro()
+    everything = db.execute("select count(*) from blocks where created<=?", (D.text(as_of),)).fetchone()[0] or 1
+
+    def check(k, chance, order):
+        """The critic, in code: keep a link only if it did not come later AND it happens far more than by chance."""
+        n, chance = len(mine), min(max(chance, 1 / everything), 1)
+        lift = k / n / chance
+        by_luck = not (k >= 3 and lift >= 2 and stats.binom.sf(k - 1, n, chance) < 0.001)
+        # the early model reads a piece's first 60 seconds of events, so they cannot count as a separate finding about its warnings
+        reads = main == "predicted_failure" and order != "after"
+        verdict = "rejected: no more than chance" if by_luck else "rejected: came after" if order == "after" else "rejected: the early model reads it" if reads else "kept"
+        return {"chance_percent": round(100 * chance, 1) if chance >= 0.001 else "under 0.1", "times_more": round(lift, 1), "check": verdict}
     for c in ENGINE.cleanups:
         share = folders.get(c["folder"], 0) / len(mine)
         if c["t"] <= as_of and -120 <= start - c["start"] <= 900 and share >= 0.05:
-            links.append({"event": f"Mass cleanup of {c['folder']}", "time": D.text(c["start"])[11:], "order": "before" if c["start"] <= start else "after",
-                          "gap_seconds": abs(int(start - c["start"])), "shared_percent": round(100 * share), "how": "same folder", "strength": strength(share)})
+            order = "before" if c["start"] <= start else "after"
+            holds = db.execute("select count(*) from blocks where folder=? and created<=?", (c["folder"], D.text(as_of))).fetchone()[0]
+            links.append({"event": f"Mass cleanup of {c['folder']}", "time": D.text(c["start"])[11:], "order": order,
+                          "gap_seconds": abs(int(start - c["start"])), "shared_percent": round(100 * share), "how": "same folder", **check(folders.get(c["folder"], 0), holds / everything, order)})
     for k in T:
         if k in (main, "mass_cleanup"):
             continue
-        hit = {x["block"]: x["t"] for x in seen(as_of, k, start - 3600) if x["block"] in mine}
+        around = {x["block"]: x["t"] for x in seen(as_of, k, start - 3600)}
+        hit = {b: t for b, t in around.items() if b in mine}
         if len(hit) >= 3 and len(hit) / len(mine) >= 0.05:
             g = float(np.median([mine[b] - t for b, t in hit.items()]))
-            links.append({"event": T[k], "time": D.text(min(hit.values()))[11:], "order": "before" if g > 0 else "after" if g < 0 else "same time",
-                          "gap_seconds": abs(int(g)), "shared_percent": round(100 * len(hit) / len(mine)), "how": "same pieces", "strength": strength(len(hit) / len(mine))})
-    links.sort(key=lambda x: -x["shared_percent"])
+            order = "before" if g > 0 else "after" if g < 0 else "same time"
+            links.append({"event": T[k], "time": D.text(min(hit.values()))[11:], "order": order,
+                          "gap_seconds": abs(int(g)), "shared_percent": round(100 * len(hit) / len(mine)), "how": "same pieces", **check(len(hit), len(around) / everything, order)})
+    links.sort(key=lambda x: (x["check"] != "kept", -x["shared_percent"]))
     if not links:
         return nothing("No other event shares pieces or folders with this one. It looks isolated.")
     a = links[0]
-    say = f"{a['event']} is linked ({a['how']}, {a['shared_percent']}% shared)" + (f" and came {a['gap_seconds']} seconds {a['order']}." if a["order"] != "same time" else ", at the same time.")
-    return out(say, {"links": links[:5], "note": "linked does not prove cause"},
-               {"type": "table", "title": "Linked events", "columns": ["Event", "When", "Order", "Shared", "Link"],
-                "rows": [[x["event"], x["time"], x["order"], f"{x['shared_percent']}% ({x['how']})", x["strength"]] for x in links[:6]]})
+    when = f" and came {a['gap_seconds']} seconds {a['order']}" if a["order"] != "same time" else ", at the same time"
+    if a["check"] == "kept":
+        say = f"{a['event']} is linked ({a['how']}, {a['shared_percent']}% shared against {a['chance_percent']}% by chance){when}."
+    elif a["check"] == "rejected: the early model reads it":
+        say = f"{a['event']} shows up in {a['shared_percent']}% of these pieces, but the early model reads it, so it is not a separate link."
+    else:
+        say = f"Other events overlap, but none passed the link check; the closest is {a['event'].lower()} ({a['check']})."
+    return out(say, {"links": links[:5], "links_kept": sum(x["check"] == "kept" for x in links), "note": "linked does not prove cause"},
+               {"type": "table", "title": "Linked events, each one checked", "columns": ["Event", "When", "Order", "Shared", "By chance", "Check"],
+                "rows": [[x["event"], x["time"], x["order"], f"{x['shared_percent']}% ({x['how']})", f"{x['chance_percent']}%", x["check"]] for x in links[:6]]})
 
 
 def build_timeline(as_of, incident_id=None):
@@ -332,8 +370,11 @@ def find_similar_past(as_of, incident_id=None):
     if not rows:
         return nothing(f"'{T[main]}' has not been unusual before, so there is no past case to compare.")
     mins, size = int(np.median([r[1] for r in rows])), int(np.median([r[2] for r in rows]))
-    return out(f"This has happened {len(rows)} times before, typically lasting {mins} minutes and affecting {size} pieces.",
-               {"times_before": len(rows), "typical_minutes": mins, "typical_pieces": size, "largest_pieces": max(r[2] for r in rows)},
+    decided = [{"incident": r["incident"], "action": r["action"], "decision": r["decision"]} for r in memory.rows() if r["problem"] == main][-3:]
+    say = f"This has happened {len(rows)} times before, typically lasting {mins} minutes and affecting {size} pieces."
+    if decided:
+        say += f" Last time, a person {decided[-1]['decision']}: {decided[-1]['action']}."
+    return out(say, {"times_before": len(rows), "typical_minutes": mins, "typical_pieces": size, "largest_pieces": max(r[2] for r in rows), "what_people_decided": decided},
                {"type": "table", "title": f"Earlier cases of: {T[main].lower()}", "columns": ["When", "Lasted", "Pieces"], "rows": [[r[0], f"{r[1]} min", r[2]] for r in rows[-8:]]})
 
 
@@ -365,18 +406,22 @@ def forecast(as_of, incident_id=None):
         hit = [x["errors"] for x in w if x["errors"] >= D.MIN_COUNT]
         pct = round(100 * len(hit) / len(w))
         lo, hi = min(hit), max(hit)
-        return out(f"Delete errors are likely next: {len(hit)} of {len(w)} earlier cleanups had them. Their size cannot be predicted; it has ranged from {lo:,} to {hi:,} pieces.",
-                   {"expects": "delete errors", "cleanups_followed": len(hit), "based_on_cleanups": len(w), "chance_percent": pct, "size": f"cannot be predicted, past range {lo} to {hi}"},
-                   {"type": "stats", "title": "What is likely next", "items": [["Delete errors", f"{pct}% chance"], ["Size", "hard to predict"], ["Past sizes", f"{lo:,} to {hi:,} pieces"], ["Based on", f"{len(w)} earlier cleanups"]]})
+        risk = level(pct).title()
+        return out(f"{risk} risk of delete errors next: {len(hit)} of {len(w)} earlier cleanups had them. Their size cannot be predicted; it has ranged from {lo:,} to {hi:,} pieces.",
+                   {"risk": risk, "expects": "delete errors", "cleanups_followed": len(hit), "based_on_cleanups": len(w), "chance_percent": pct, "size": f"cannot be predicted, past range {lo} to {hi}"},
+                   {"type": "stats", "title": "What is likely next", "items": [["Risk", risk], ["Delete errors", f"{pct}% chance"], ["Size", "hard to predict"], ["Past sizes", f"{lo:,} to {hi:,} pieces"], ["Based on", f"{len(w)} earlier cleanups"]]})
     kind = main or "predicted_failure"
     now5 = len(seen(as_of, kind, as_of - 300))
     prev5 = len(seen(as_of - 300, kind, as_of - 600))
     ser = {int(k): v for k, v in history()["series_5min"].get(kind, {}).items()}
     ratios = [ser.get(x + 1, 0) / v for x, v in ser.items() if v >= max(D.MIN_COUNT, 0.4 * now5)]
     trend = "rising" if now5 > 1.3 * prev5 + 3 else "falling" if prev5 > 1.3 * now5 + 3 else "steady"
-    data = {"problem": T[kind], "trend": trend, "previous_5_min": prev5, "last_5_min": now5}
-    items = [["Trend", trend], ["Previous 5 min", prev5], ["Last 5 min", now5]]
-    head = f"{T[kind]} is {trend} ({prev5}, then {now5} in 5 minutes)."
+    limit = next((r["alert_above"] for r in detect_anomalies(as_of)["data"]["problems"] if r["problem"] == T[kind]), D.MIN_COUNT)
+    # High: above its alert level and not falling.  Medium: above it but falling, or half way there and rising.
+    risk = ("High" if trend != "falling" else "Medium") if now5 >= limit else "Medium" if trend == "rising" and now5 >= 0.5 * limit else "Low"
+    data = {"risk": risk, "problem": T[kind], "trend": trend, "previous_5_min": prev5, "last_5_min": now5, "alert_above": limit}
+    items = [["Risk", risk], ["Trend", trend], ["Previous 5 min", prev5], ["Last 5 min", now5]]
+    head = f"{risk} risk: {T[kind].lower()} is {trend} ({prev5}, then {now5} in 5 minutes)."
     if now5 < D.MIN_COUNT or len(ratios) < 5:
         why = "It is too small to forecast." if now5 < D.MIN_COUNT else "There are too few similar past cases to forecast a number."
         return out(f"{head} {why}", {**data, "forecast": why}, {"type": "stats", "title": "Trend", "items": items + [["Next 5 min", "not enough history" if now5 >= D.MIN_COUNT else "low"]]})
@@ -451,13 +496,24 @@ def rank_actions(as_of, incident_id=None):
     ev = {"kind": main, "kinds": set(sig), "n": imp.get("affected", 0), "cleanup": bool(i["cleanups"]) or f.get("folder_being_deleted", False),
           "folder": f.get("main_folder") or (i["cleanups"][-1]["folder"] if i["cleanups"] else None), "servers": f.get("servers_standing_out", []),
           "factors": f.get("factors", []), "deleted": imp.get("being_deleted_anyway", 0), "short": imp.get("without_3_copies", 0), "risky": [r["server"] for r in risky]}
+    problem = main or "mass_cleanup"
     acts = []
-    for r in RUNBOOK:
-        match = r["when"](ev)
-        if match:
-            helps, sure = match
-            acts.append({"action": r["do"](ev), "why": r["why"](ev), "helps": helps, "sure": sure, "effort": r["effort"],
-                         "score": round({"all": 3, "many": 2, "some": 1}[helps] * {"high": 3, "medium": 2, "low": 1}[sure] / {"low": 1, "medium": 1.5, "high": 2.5}[r["effort"]], 1)})
-    acts = sorted(acts, key=lambda a: -a["score"])[:4]
-    say = f"First: {acts[0]['action'][0].lower()}{acts[0]['action'][1:]}." if acts else "Nothing in the runbook matches; investigate by hand."
-    return out(say, {"actions": [{k: a[k] for k in ("action", "why", "sure", "effort")} for a in acts]}, {"type": "actions", "title": "Recommended actions", "incident": i["id"], "actions": acts})
+    for r in runbook.match(ev):
+        score = round({"all": 3, "many": 2, "some": 1}[r["helps"]] * {"high": 3, "medium": 2, "low": 1}[r["sure"]] / {"low": 1, "medium": 1.5, "high": 2.5}[r["effort"]], 1)
+        before = memory.past(problem, r["id"])
+        acts.append({"id": r["id"], "action": r["do"], "why": r["why"], "impact": r["impact"], "risk": r["risk"], "source": f"{r['runbook']} {r['title']}", "helps": r["helps"], "sure": r["sure"],
+                     "effort": r["effort"], "score": score, "before": before, "held_back": bool(before and before["last"] == "rejected")})
+    acts = sorted(acts, key=lambda a: (a["held_back"], -a["score"]))
+    acts = [a for a in acts if not a["held_back"]][:4] + [a for a in acts if a["held_back"]]
+    offered = [a for a in acts if not a["held_back"]]
+    held = len(acts) - len(offered)
+    if offered:
+        say = f"First: {offered[0]['action'][0].lower()}{offered[0]['action'][1:]}."
+    elif held:
+        say = "Every matching action was rejected before; investigate by hand."
+    else:
+        say = "No runbook fits this problem; investigate by hand."
+    if offered and held:
+        say += f" {held} action{'s were' if held > 1 else ' was'} rejected before and {'are' if held > 1 else 'is'} held back."
+    facts = [{"action": a["action"], "rejected_before": True} if a["held_back"] else {"action": a["action"], "why": a["why"], "sure": a["sure"], "effort": a["effort"], "risk": a["risk"], "runbook": a["id"]} for a in acts]
+    return out(say, {"actions": facts}, {"type": "actions", "title": "Recommended actions", "incident": i["id"], "problem": problem, "actions": acts, "empty": say, "lasts": imp.get("similar_cases_lasted")})

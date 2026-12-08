@@ -10,6 +10,7 @@ const AGENT = {
 };
 const TOOL = (t) => t.replaceAll("_", " ");
 const LABEL = { anomaly: ["fail", "Anomaly"], warning: ["warn", "Early warning"] };
+const Risk = ({ i }) => <Badge kind={i.severity}>{i.severity[0].toUpperCase() + i.severity.slice(1)} {i.label === "warning" ? "risk" : "severity"}</Badge>;
 const SUGGEST = ["What is going on right now?", "Is this normal or an anomaly?", "What is it connected to?", "What will happen next?", "What should I do first?"];
 
 async function post(path, body = {}) {
@@ -26,12 +27,13 @@ function Found({ card, incident, onDecide }) {
   return (
     <div className="found">
       <div className="found-title">{card.title}</div>
+      {card.lasts && card.lasts !== "unknown" && <div className="small muted">Expected recovery time: similar problems lasted {card.lasts}.</div>}
       {card.stats && stats(card.stats)}
       {card.type === "stats" && stats(card.items)}
       {card.type === "table" && (
         <div className="table-wrap"><table>
           <thead><tr>{card.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{card.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c === "anomaly" ? <Badge kind="fail">anomaly</Badge> : c === "normal" ? <Badge kind="good">normal</Badge> : c}</td>)}</tr>)}</tbody>
+          <tbody>{card.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c === "anomaly" ? <Badge kind="fail">anomaly</Badge> : c === "normal" || c === "kept" ? <Badge kind="good">{c}</Badge> : String(c).startsWith("rejected:") ? <Badge kind="neutral">{c}</Badge> : c}</td>)}</tr>)}</tbody>
         </table></div>
       )}
       {card.type === "timeline" && <ol className="tl">{card.items.map((x, i) => <li key={i} className={x.bad ? "bad" : ""}><span className="mono">{x.time}</span><span>{x.text}</span></li>)}</ol>}
@@ -40,15 +42,21 @@ function Found({ card, incident, onDecide }) {
         <ol className="acts">{card.actions.map((a) => {
           const d = incident?.decisions?.find((x) => x.action === a.action);
           return (
-            <li key={a.action}>
-              <div><b>{a.action}</b><div className="small muted">{a.why} Confidence {a.sure}, effort {a.effort}.</div></div>
+            <li key={a.action} className={a.held_back ? "held" : ""}>
+              <div>
+                <b>{a.action}</b>
+                <div className="small muted">{a.why} Confidence {a.sure}, effort {a.effort}.</div>
+                {a.impact && <div className="small muted">Impact: {a.impact} Risk: {a.risk}</div>}
+                {a.source && <div className="small muted">From runbook {a.id} ({a.source.split(" ").slice(1).join(" ")})</div>}
+                {a.before && <div className="small before">{a.held_back ? "Held back: " : ""}{a.before.last} before, on {a.before.incident}</div>}
+              </div>
               {d ? <Badge kind={d.decision === "accepted" ? "good" : "neutral"}>{d.decision}</Badge> : card.incident && (
-                <span className="row"><button className="chip" onClick={() => onDecide(card.incident, a.action, "accepted")}>Accept</button><button className="chip" onClick={() => onDecide(card.incident, a.action, "rejected")}>Reject</button></span>
+                <span className="row"><button className="chip" onClick={() => onDecide(card, a, "accepted")}>Accept</button><button className="chip" onClick={() => onDecide(card, a, "rejected")}>Reject</button></span>
               )}
             </li>
           );
         })}</ol>
-      ) : <p className="muted">No action needed.</p>)}
+      ) : <p className="muted">{card.empty || "No action needed."}</p>)}
     </div>
   );
 }
@@ -182,7 +190,7 @@ export default function Live() {
     setDraft("");
   });
   const startAsk = (text) => { setDraft(text); box.current?.focus(); };
-  const decide = (iid, action, decision) => act(() => post(`/incidents/${iid}/decisions`, { action, decision }));
+  const decide = (card, a, decision) => act(() => post(`/incidents/${card.incident}/decisions`, { action: a.action, action_id: a.id, problem: card.problem, decision }));
 
   const chat = chats.find((c) => c.id === current);
   const incident = s.incidents.find((i) => i.id === chat?.incident_id);
@@ -203,6 +211,7 @@ export default function Live() {
           <Seg value={s.speed} options={SPEEDS} onChange={(v) => control("speed", v)} />
           <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.pause_on_alert} onChange={(e) => control("pause_on_alert", e.target.checked ? 1 : 0)} />Pause on alert</label>
           <button className="chip" onClick={() => control("reset")}>Reset</button>
+          <button className="chip" title="Stop using the saved Accept and Reject choices" onClick={() => act(() => post("/decisions/forget"))}>Forget decisions</button>
         </div>
       </div>
       {!online && <div className="callout crit">The backend is not connected. Start it, then reload this page.</div>}
@@ -219,7 +228,7 @@ export default function Live() {
             const [kind, word] = LABEL[i?.label] || LABEL.anomaly;
             return (
               <button key={c.id} className={`chat ${c.id === current ? "on" : ""}`} onClick={() => setCurrent(c.id)}>
-                <span className="spread"><Badge kind={kind}>{word}</Badge>{c.busy ? <span className="small muted">working…</span> : unread[c.id] ? <span className="new">new</span> : null}</span>
+                <span className="spread"><span className="row" style={{ gap: 6 }}><Badge kind={kind}>{word}</Badge>{i && <Risk i={i} />}</span>{c.busy ? <span className="small muted">working…</span> : unread[c.id] ? <span className="new">new</span> : null}</span>
                 <b>{i?.title || c.title}</b>
                 <span className="small muted">{c.incident_id}{i ? ` · ${i.opened.slice(11, 16)} · ${int(i.pieces)} pieces` : ""}</span>
               </button>
@@ -231,7 +240,7 @@ export default function Live() {
         </aside>
 
         <section className="card conv">
-          <header className="spread"><h2>{chat ? chat.title : "Chat"}</h2>{incident && <button className="chip" onClick={() => act(() => post(`/incidents/${incident.id}/investigate`))}>Investigate again</button>}</header>
+          <header className="spread"><h2>{chat ? chat.title : "Chat"} {incident && <Risk i={incident} />}</h2>{incident && <button className="chip" onClick={() => act(() => post(`/incidents/${incident.id}/investigate`))}>Investigate again</button>}</header>
           <div className="scroll" ref={end}>
             {!shown.length && (
               <div className="empty">

@@ -20,6 +20,22 @@ MARGIN, SUSTAIN = 1.2, 120       # an anomaly must be 20% above its limit, or st
 TICK = 5                         # log-seconds between checks
 
 
+def level(chance_percent):
+    """High / medium / low for something that has not happened yet."""
+    return "high" if chance_percent >= 70 else "medium" if chance_percent >= 40 else "low"
+
+
+def cleanup_risk():
+    """How often earlier mass cleanups (within 15 minutes = one) were followed by a burst of delete errors."""
+    waves, last = [], None
+    for c in json.loads((config.HDFS_AGENT_OUT / "history.json").read_text())["cleanups"]:
+        t = time.mktime(time.strptime(c["time"], "%Y-%m-%d %H:%M:%S"))
+        if last is None or t - last > 900:
+            waves.append(c["delete_errors_next_15_min"] >= D.MIN_COUNT)
+        last = t if last is None or t - last > 900 else last
+    return level(100 * sum(waves) / len(waves)) if waves else "low"
+
+
 def connect():
     return sqlite3.connect(f"file:{DB.as_posix()}?mode=ro", uri=True, check_same_thread=False)
 
@@ -255,7 +271,7 @@ class Engine:
 
     def _new(self, label, title, a, cleanups=()):
         i = {"id": f"INC-{len(self.incidents) + 1}", "label": label, "title": title, "opened": self.det.now, "last": self.det.now, "status": "open",
-             "severity": "low" if label == "warning" else "medium", "kinds": {}, "cleanups": list(cleanups), "fresh": label == "anomaly", "decisions": []}
+             "severity": cleanup_risk() if label == "warning" else "medium", "kinds": {}, "cleanups": list(cleanups), "fresh": label == "anomaly", "decisions": []}
         self.incidents.append(i)
         if label == "warning":
             self._announce(i, "warning")

@@ -8,9 +8,10 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from backend.live import detector as D
 from backend.live.engine import ENGINE
 
-from . import service
+from . import memory, runbook, service
 
 router = APIRouter(prefix="/api/live")
 
@@ -112,7 +113,9 @@ def investigate(iid: str):
 
 
 class Decision(BaseModel):
-    action: str
+    action: str = Field(max_length=300)
+    action_id: str
+    problem: str
     decision: str = Field(pattern="^(accepted|rejected)$")
 
 
@@ -120,7 +123,18 @@ class Decision(BaseModel):
 def decide(iid: str, d: Decision):
     if not ENGINE.incident(iid):
         raise HTTPException(404, "no such incident")
-    service.decide(iid, d.action, d.decision)
+    if d.action_id not in {a["id"] for a in runbook.load()} or d.problem not in D.TITLES:
+        raise HTTPException(400, "unknown action")
+    service.decide(iid, d.action, d.decision, d.action_id, d.problem)
+    return {"ok": True}
+
+
+@router.post("/decisions/forget")
+def forget():
+    memory.forget()
+    for i in ENGINE.incidents:
+        i["decisions"] = []
+        ENGINE.publish({"type": "incident", "incident": ENGINE.public(i), "what": "decision"})
     return {"ok": True}
 
 

@@ -100,15 +100,16 @@ class Detector:
             else:
                 w[1] = self.now
         elif e in KIND:
-            self._signal(KIND[e], blk, s.split(b" ", 5)[5].decode("utf8", "replace").strip()[:300])
+            part = s.split(b" ", 5)             # date, time, process, level, service:, message
+            self._signal(KIND[e], blk, part[5].decode("utf8", "replace").strip()[:300], service=part[4].rstrip(b":").decode())
 
-    def _signal(self, kind, blk, message, score=None, at=None):
+    def _signal(self, kind, blk, message, score=None, at=None, service=None):
         if (blk, kind) in self.seen:
             return
         self.seen.add((blk, kind))
         at = at or self.now
         self.window[kind].append(at)
-        self.signals.append({"t": at, "kind": kind, "block": blk.decode(), "message": message, "score": score})
+        self.signals.append({"t": at, "kind": kind, "block": blk.decode(), "message": message, "score": score, "service": service})
 
     # ------------------------------------------------------------ every few seconds
     def tick(self):
