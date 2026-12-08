@@ -371,6 +371,29 @@ We test in two layers: **each agent on its own**, then **the team together**.
 | Recommendation | For each incident, is the action we expected among those given? | **11 of 11** |
 | Recommendation | In quiet moments, does it say "no action"? | **7 of 7** |
 
+**Normal or anomaly: how often did each really fail?** (counted per file piece and problem)
+
+| Problem | Marked anomaly | Failed | Marked normal | Failed |
+|---|---|---|---|---|
+| Delete failed, data not found | 1,920 | 100% | 0 | - |
+| New data likely to fail | 372 | 98.4% | 1,080 | 94.3% |
+| Backup copies missing | 0 | - | 1,073 | 96.4% |
+| Errors while saving data | 0 | - | 572 | 100% |
+| Empty data received | 41 | 100% | 111 | 100% |
+| Extra copies nobody expected | 16 | 100% | 163 | 100% |
+| Copying to another server failed | 0 | - | 11 | 100% |
+| **Total** | **2,349** | **99.7%** | **3,010** | **96.6%** |
+
+Normal problems also mostly ended in failure. The anomaly label means "far more than usual, look now", not "only these will fail".
+
+**Other numbers**
+
+| What | Result |
+|---|---|
+| The model's live predictions against its offline test | Identical, 1,452 of 1,452 |
+| Reading 3.5 hours of logs | About 15 seconds |
+| Guessing the size of a delete burst from past sizes | Only 2 of 4 fell in the past range, so we say it cannot be predicted |
+
 **Model comparison** on the same 115,013 unseen pieces, 1,679 of which failed
 
 | Model | Precision | Recall | False alarms |
