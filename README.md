@@ -34,6 +34,83 @@ Built for a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 | Prediction | What is next? |
 | Recommendation | What should we do? |
 
+## Results
+
+**Precision:** of what we flagged, how much really failed. **Recall:** of all real failures, how many we flagged.
+
+### What we found in the data
+
+| OpenStack (207,820 lines) | HDFS (11,175,629 lines) |
+|---|---|
+| Failure run has 0 error lines | 98% of warnings are one harmless message |
+| Failed VMs are slow: 22 to 44 s to start, normal is 13.1 s | 16,838 of 575,061 file pieces failed (2.9%) |
+| Only 4 of 198 "abnormal" VMs really failed | 4 of 203 servers: 10-22% of writes linked to failures, average 2.7% |
+| Cloud went quiet for 5.6 hours after a login failure | Biggest spike (644,359 lines in 10 min) was harmless cleanup |
+
+### Models (HDFS, on 115,013 unseen pieces, 1,679 failed)
+
+| Model | Precision | Recall | F1 | False alarms |
+|---|---|---|---|---|
+| **Early CatBoost (first 60 s)** | 95.3% | 82.4% | 0.884 | 68 |
+| Full CatBoost (whole history) | 99.9% | 95.8% | 0.978 | 2 |
+| Isolation Forest (no labels) | 74.7% | 62.3% | 0.679 | 355 |
+
+Calling everything healthy scores 98.5% accuracy, so we don't quote accuracy.
+
+### Log analysis agent (Milestone 2)
+
+| | OpenStack | HDFS |
+|---|---|---|
+| Precision / recall / F1 | 80% / 100% / 0.89 | 93.8% / 97.2% / 0.955 |
+| Alerts | 1 incident (4 of 4 failures, 5 VMs) | 19 |
+| Early warning | 10 to 34 s before the VM was ready | Early model, above |
+| False VM alarms on unseen normal data | 0 of 1,314 | - |
+
+AI explanations, graded by a second AI (26 of them, out of 5): grounded 4.58, useful 4.23, clear 4.96.
+
+### Live detector (Milestone 3, HDFS, 3.5 hours, 2,163,436 lines)
+
+| | Result |
+|---|---|
+| Flagged pieces that really failed | 96.9% (3,316 of 3,423) |
+| New failures flagged | 97.4% (1,635 of 1,679) |
+| Incidents raised | 11 |
+| Write errors and missing copies | Normal level, so no incident |
+| Mass cleanup followed by delete errors | 4 of 4, 23 to 91 s later |
+
+These differ from Milestone 2 because alerting now compares with the usual level.
+
+### Each agent
+
+| Agent | Test | Result |
+|---|---|---|
+| Log analysis | Precision / recall | 96.9% / 97.4% |
+| Correlation | Delete bursts linked to the right cleanup, in order | 4 of 4 |
+| Correlation | False links on random healthy pieces | 0 of 20 |
+| Prediction | Early model precision / recall | 95.3% / 82.4% |
+| Prediction | Cleanup warnings that came true | 4 of 4 |
+| Prediction | 5-minute forecasts inside their range | 60% (aimed 60%) |
+| Prediction | Forecast error vs guessing "no change" | 8.9 vs 9.2 |
+| Recommendation | Expected action given (we wrote both rules and test) | 11 of 11 |
+| Recommendation | Said "no action" when all was normal | 7 of 7 |
+
+### Agents working together
+
+| Test | Result |
+|---|---|
+| Automatic investigations completed | 11 of 11, typically 7 s |
+| Answers backed by evidence | 23 of 23 |
+| Facts correct | 6 of 6 |
+| Trick questions handled | 6 of 6 |
+| No looking into the future | 4 of 4 |
+| Follow-up questions remembered | 3 of 3 |
+| Second AI agreed with the meaning | 27 of 28 |
+| Works with AI switched off | 11 of 11 |
+| Right agent picked, questions we wrote | 27 of 27 |
+| Right agent picked, fresh casual questions | 16 of 20 and 17 of 20 |
+
+The supervisor's hand-off was changed after most of these tests. Only agent choice and the browser demo were rechecked.
+
 ## Setup
 
 Needs Python 3.12 and Node 20.
