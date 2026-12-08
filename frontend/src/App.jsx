@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { go, navigate, readRoute, switchDataset } from "./nav.js";
 import Agent from "./pages/Agent.jsx";
+import Live from "./pages/Live.jsx";
+import Team from "./pages/Team.jsx";
 import Results from "./pages/Results.jsx";
 import { PageHead } from "./ui.jsx";
 import Overview from "./pages/Overview.jsx";
@@ -84,16 +86,18 @@ export default function App() {
           </div>
           <div className="brand-name">LogPulse</div>
         </div>
-        <div className="nav-label">Dataset</div>
-        <div className="ds">
+        <button className={`nav-item ${route.section === "live" ? "active" : ""}`} onClick={() => navigate("/live")}>Live assistant</button>
+        <button className={`nav-item ${route.section === "team" ? "active" : ""}`} onClick={() => navigate("/team")}>How the agents work</button>
+        {!["live", "team"].includes(route.section) && <div className="nav-label">Dataset</div>}
+        {!["live", "team"].includes(route.section) && <div className="ds">
           {Object.entries(DATASETS).map(([id, d]) => (
             <button key={id} className={id === route.dataset ? "on" : ""} aria-pressed={id === route.dataset} onClick={() => switchDataset(id)}>{d.name}<small>{d.sub}</small></button>
           ))}
-        </div>
-        <div className="nav-label">Agents</div>
-        <button className={`nav-item ${route.section === "agent" ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>1 · Log analysis</button>
+        </div>}
+        <div className="nav-label">Milestone 2</div>
+        <button className={`nav-item ${route.section === "agent" ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>Log analysis agent</button>
         <button className={`nav-item ${route.section === "results" ? "active" : ""}`} onClick={() => navigate(`/results/${route.dataset}`)}>Results and evals</button>
-        <div className="nav-label">Data</div>
+        <div className="nav-label">Milestone 1</div>
         <button className={`nav-item ${isData ? "active" : ""}`} onClick={() => navigate(`/data/${route.dataset}/overview`)}>Dataset analysis</button>
         {isData && (
           <div style={{ paddingLeft: 10 }}>
@@ -103,7 +107,7 @@ export default function App() {
           </div>
         )}
       </aside>
-      <main className="main">{isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : route.section === "results" ? <Results dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
+      <main className={`main ${route.section === "live" ? "wide" : ""}`}>{route.section === "live" ? <Live /> : route.section === "team" ? <Team /> : isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : route.section === "results" ? <Results dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
     </div>
   );
 }

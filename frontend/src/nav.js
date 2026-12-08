@@ -1,11 +1,12 @@
-// Routes:  /agent/<dataset>              Agent 1: log analysis
+// Routes:  /live                         the live assistant (default)
+//          /agent/<dataset>              Agent 1: log analysis
 //          /data/<dataset>/<page>/<arg>  Milestone 1 dataset analysis
 export const DEFAULT_DATASET = "openstack";
 
 export function readRoute() {
   const [section, dataset, page, ...rest] = window.location.pathname.replace(/^\//, "").split("/");
   return {
-    section: section === "data" || section === "results" ? section : "agent",
+    section: ["data", "results", "agent", "team"].includes(section) ? section : "live",
     dataset: dataset === "hdfs" ? "hdfs" : DEFAULT_DATASET,
     page: page || "overview",
     arg: decodeURIComponent(rest.join("/")),

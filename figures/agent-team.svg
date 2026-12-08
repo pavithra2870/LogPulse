@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 625" font-family="'Work Sans', 'Segoe UI', Arial, sans-serif" role="img"><title>LogPulse multi-agent system</title><defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2a1f14"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2a1f14"/></marker></defs><rect width="1400" height="625" fill="#fbf6ea"/><text x="30" y="34" font-size="16" fill="#6f5f48" font-weight="700" text-anchor="start">Runs all the time, in code (no chat AI)</text>
+<rect x="30" y="50" width="305" height="100" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="46" y="80" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">Log stream</text>
+<text x="46" y="104" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">HDFS logs, replayed</text>
+<text x="46" y="125" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">line by line</text>
+<path d="M335 100 L370 100" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
+<rect x="375" y="50" width="305" height="100" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="391" y="80" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">Detector</text>
+<text x="391" y="104" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">Rules and the early</text>
+<text x="391" y="125" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">CatBoost model</text>
+<path d="M680 100 L715 100" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
+<rect x="720" y="50" width="305" height="100" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="736" y="80" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">Normal or anomaly?</text>
+<text x="736" y="104" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">Compared with the</text>
+<text x="736" y="125" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">cluster's own history</text>
+<path d="M1025 100 L1060 100" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
+<rect x="1065" y="50" width="305" height="100" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="1081" y="80" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">Incident</text>
+<text x="1081" y="104" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">Related anomalies</text>
+<text x="1081" y="125" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">grouped together</text>
+<rect x="30" y="212" width="250" height="92" rx="6" fill="#e3d3ae" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="46" y="242" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">You</text>
+<text x="46" y="266" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">Ask anything, anytime</text>
+<rect x="480" y="200" width="440" height="116" rx="6" fill="#6b4423" stroke="#6b4423" stroke-width="1.5"/>
+<text x="496" y="230" font-size="18" fill="#fbf6ea" font-weight="800" text-anchor="start">Supervisor</text>
+<text x="496" y="254" font-size="14.5" fill="#e3d3ae" font-weight="500" text-anchor="start">Chooses which agents to ask, checks their work,</text>
+<text x="496" y="275" font-size="14.5" fill="#e3d3ae" font-weight="500" text-anchor="start">writes the answer. Remembers each chat.</text>
+<rect x="1120" y="212" width="250" height="92" rx="6" fill="#e3d3ae" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="1136" y="242" font-size="18" fill="#2a1f14" font-weight="800" text-anchor="start">Answer checker</text>
+<text x="1136" y="266" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">Numbers and names</text>
+<text x="1136" y="287" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">must come from a tool</text>
+<path d="M280 258 L474 258" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<path d="M920 258 L1114 258" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<path d="M1217 150 C1217 190 800 160 760 196" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
+<text x="880" y="174" font-size="14" fill="#a8481f" font-weight="700" text-anchor="middle">an anomaly wakes the supervisor</text>
+<path d="M700 316 C700 350 182 340 182 370" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<rect x="30" y="376" width="305" height="74" rx="6" fill="#5f6d1f"/>
+<text x="46" y="406" font-size="19" fill="#fbf6ea" font-weight="800" text-anchor="start">Log analysis</text>
+<text x="46" y="432" font-size="15" fill="#e9ecc9" font-weight="500" text-anchor="start">What happened?</text>
+<rect x="30" y="456" width="305" height="150" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="46" y="482" font-size="13" fill="#6f5f48" font-weight="800" text-anchor="start">Tools</text>
+<text x="46" y="504" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">detect anomalies</text>
+<text x="46" y="524" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">describe incident</text>
+<text x="46" y="544" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">search logs</text>
+<text x="46" y="564" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">inspect a file piece</text>
+<text x="46" y="584" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">list incidents</text>
+<path d="M700 316 C700 350 527 340 527 370" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<rect x="375" y="376" width="305" height="74" rx="6" fill="#5f6d1f"/>
+<text x="391" y="406" font-size="19" fill="#fbf6ea" font-weight="800" text-anchor="start">Correlation</text>
+<text x="391" y="432" font-size="15" fill="#e9ecc9" font-weight="500" text-anchor="start">What is connected?</text>
+<rect x="375" y="456" width="305" height="150" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="391" y="482" font-size="13" fill="#6f5f48" font-weight="800" text-anchor="start">Tools</text>
+<text x="391" y="504" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">link events</text>
+<text x="391" y="524" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">find common factors</text>
+<text x="391" y="544" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">build timeline</text>
+<text x="391" y="564" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">find similar past</text>
+<path d="M700 316 C700 350 872 340 872 370" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<rect x="720" y="376" width="305" height="74" rx="6" fill="#5f6d1f"/>
+<text x="736" y="406" font-size="19" fill="#fbf6ea" font-weight="800" text-anchor="start">Prediction</text>
+<text x="736" y="432" font-size="15" fill="#e9ecc9" font-weight="500" text-anchor="start">What is next?</text>
+<rect x="720" y="456" width="305" height="150" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="736" y="482" font-size="13" fill="#6f5f48" font-weight="800" text-anchor="start">Tools</text>
+<text x="736" y="504" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">predict new pieces</text>
+<text x="736" y="524" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">forecast</text>
+<text x="736" y="544" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">rank server risk</text>
+<path d="M700 316 C700 350 1217 340 1217 370" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
+<rect x="1065" y="376" width="305" height="74" rx="6" fill="#5f6d1f"/>
+<text x="1081" y="406" font-size="19" fill="#fbf6ea" font-weight="800" text-anchor="start">Recommendation</text>
+<text x="1081" y="432" font-size="15" fill="#e9ecc9" font-weight="500" text-anchor="start">What should we do?</text>
+<rect x="1065" y="456" width="305" height="150" rx="6" fill="#f4ecdc" stroke="#cdbd9a" stroke-width="1.5"/>
+<text x="1081" y="482" font-size="13" fill="#6f5f48" font-weight="800" text-anchor="start">Tools</text>
+<text x="1081" y="504" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">estimate impact</text>
+<text x="1081" y="524" font-size="15" fill="#2a1f14" font-weight="500" text-anchor="start">rank actions</text></svg>
