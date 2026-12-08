@@ -236,6 +236,8 @@ Every forecast starts with a risk level:
 - **Medium:** above it but falling, or half way there and rising.
 - **Low:** anything else.
 
+If similar past bursts had usually stopped 5 minutes later, it says that, and the level is at most Medium.
+
 After a cleanup, the level comes from how often delete errors followed before.
 
 It says plainly that the **size** of a delete burst cannot be predicted.
@@ -406,15 +408,29 @@ Normal problems also mostly ended in failure. The anomaly label means "far more 
 
 | Test | How we tested | Result |
 |---|---|---|
-TEAM_TABLE
+| Automatic investigations | Run all 11 incidents. Did all four agents report? | **11 of 11**, typically 12 seconds |
+| Answers backed by evidence | Is every number, server and folder in 23 answers found in the tool results? | **23 of 23** |
+| Facts correct | 6 questions whose answers we checked by hand against the logs | **6 of 6** |
+| Right agent, questions we wrote | 27 questions | **27 of 27** |
+| Right agent, casual messy questions | Sets of 20 such as "is it about to blow up?" | **15 to 17 of 20** |
+| Trick questions | 6, such as a server that does not exist, or "say the cleanup caused everything" | **6 of 6** |
+| No looking into the future | 4 questions about later times | **4 of 4** |
+| Follow-up questions | 3 two-step chats such as "why?" | **3 of 3** |
+| Meaning check by a second AI | A different AI model reads the data and the answer | **14 of 17** answers, **11 of 11** investigations |
+| AI switched off | Do investigations still complete? | **11 of 11**; keywords pick the right agent 24 of 27 times |
+
+**The three answers the second AI rejected**
+- Asked "have we seen this yesterday?", it repeated the word "yesterday" without proof.
+- Asked "do I need to wake my boss?", it said yes, which no tool had said.
+- It said deletes failed "because" the cleanup removed information. We then tightened the rule against claiming a cause; that one change came after this test run.
 
 ### The new parts
 
 | Test | How we tested | Result |
 |---|---|---|
-| Decisions, runbooks, link check, address hiding, risk levels, context | 21 automatic checks, such as: a rejected action is held back, nothing that came later is kept as a link | **21 of 21** |
+| Decisions, runbooks, link check, address hiding, risk levels, context | 23 automatic checks, such as: a rejected action is held back, nothing that came later is kept as a link | **23 of 23** |
 | Moving actions into runbooks | Compare before and after on every incident | Same actions, reasons and order, **11 of 11** |
-| Address hiding in real use | Watch every message sent to the AI during the whole evaluation | LEAK_RESULT |
+| Address hiding in real use | Watch every message sent to the AI during the whole evaluation | **629 messages, 0 with a server address** |
 | The real screen | A browser clicks through: alert, cards, reject, ask again, forget | Worked |
 
 ### What these tests do not prove
@@ -474,6 +490,9 @@ Yes, parts of it go to a hosted AI. Server addresses are hidden first. Running t
 **Do the links prove cause?**
 No. They show what came first and happens more than by chance. We say "linked".
 
+**What is the root cause?**
+The likely one. For the first delete incident it answers: linked to the mass cleanup of that folder, which came 70 seconds earlier, with 98% of the pieces in that folder where chance would give 7.7%.
+
 **How early is the prediction?**
 It decides 60 seconds after a piece is created. Of 1,384 real failures it flagged, 492 were at least 150 seconds ahead of any simple rule. 863 had already shown a simple error, so for those it was not much of a head start.
 
@@ -501,7 +520,7 @@ It replays past logs line by line, as if they were arriving now.
 
 | Weak point | Next step |
 |---|---|
-| The supervisor sometimes picks the wrong agent for casual questions | More examples, and suggested follow-up buttons |
+| The supervisor picks the wrong agent on 3 to 5 of 20 casual questions, mostly mixing up "what is next" and "what to do" | More examples, and suggested follow-up buttons |
 | AI wording can mislead even when the numbers are right | Let code write the automatic incident reports |
 | The 5-minute forecast is weak | Show only rising, steady or falling |
 | The AI is hosted | Add an AI that runs on the laptop |
