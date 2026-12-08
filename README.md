@@ -34,6 +34,21 @@ Built for a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 | Prediction | What is next? |
 | Recommendation | What should we do? |
 
+## Highlights
+
+**What the agents found by themselves**
+- When a job's folder is mass deleted, "delete failed" errors follow. 98% of them come from that folder (4 of 4 times in the replay).
+- Pieces that had been copied again fail deletion far more: 45% of failed ones, against 2% of healthy ones (first burst).
+- Sometimes the right advice is **do nothing**: all 536 pieces in one incident were being deleted anyway, so no wanted data was at risk.
+
+**What makes the agents trustworthy**
+- **Not an AI wrapper:** with the AI switched off, all findings and actions still appear.
+- **Checked answers:** every number, time, server and folder must come from a tool.
+- **No peeking:** agents see logs only up to the replay clock.
+- **Honest:** they say "likely", not "caused", and say when something can't be predicted.
+- **Predicts live:** the early model's live predictions match the offline test exactly (1,452 of 1,452).
+- **Fast:** the detector can read 3.5 hours of logs in about 15 seconds; a full investigation takes about 7 seconds.
+
 ## Results
 
 **Precision:** of what we flagged, how much really failed. **Recall:** of all real failures, how many we flagged.
@@ -79,6 +94,25 @@ AI explanations, graded by a second AI (26 of them, out of 5): grounded 4.58, us
 | Mass cleanup followed by delete errors | 4 of 4, 23 to 91 s later |
 
 These differ from Milestone 2 because alerting now compares with the usual level.
+
+### Normal alert or anomaly
+
+**Anomaly** = a problem happening far more than usual (wakes the agents). **Normal** = a real problem at its usual level (listed quietly).
+
+| Problem (counted per file piece) | In an anomaly | Failed | Normal | Failed |
+|---|---|---|---|---|
+| Delete failed, data not found | 1,920 | 100% | 0 | - |
+| New data likely to fail | 372 | 98.4% | 1,080 | 94.3% |
+| Backup copies missing | 0 | - | 1,073 | 96.4% |
+| Errors while saving data | 0 | - | 572 | 100% |
+| Empty data received | 41 | 100% | 111 | 100% |
+| Extra copies nobody expected | 16 | 100% | 163 | 100% |
+| Copying to another server failed | 0 | - | 11 | 100% |
+| **Total** | **2,349** | **99.7%** | **3,010** | **96.6%** |
+
+- **Normal does not mean harmless:** most "normal" problems also ended in failure.
+- The label says **how unusual the rate is**, not whether a piece will fail.
+- We cannot score the normal/anomaly decision itself, because the data has no labels for it.
 
 ### Each agent
 
