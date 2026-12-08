@@ -7,7 +7,7 @@ from backend.agents import mask
 ENTITY = re.compile(r"\d{1,3}(?:\.\d{1,3}){3}|blk_-?\d+|/[\w/.-]*\w|INC-\d+", re.I)
 TIME = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
 NUMBER = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?")
-CAUSE = re.compile(r"\b(caused by|was caused|is caused|the root cause is|because of)\b", re.I)
+CAUSE = re.compile(r"\b(caused by|was caused|is caused|the root cause is|because of|because (the |a )?(mass )?cleanup)\b", re.I)
 
 
 def problems(text, evidence, allow_small=2):

@@ -27,6 +27,8 @@ def addresses():
     check("addresses are hidden", not mask.IP.search(hidden))
     check("and come back unchanged", mask.show(hidden) == text)
     check("an address the model made up is rejected", verify.problems("Check srv-999 now.", text))
+    check("'failed because the mass cleanup ...' is rejected, an honest 'because' is not", verify.certain_cause("Deletes failed because the mass cleanup removed them.")
+          and not verify.certain_cause("Risk is low because all pieces were being deleted anyway."))
 
     sent = []
 
@@ -92,6 +94,8 @@ def levels(now):
     check("an early warning is scored from what followed earlier cleanups", cleanup_risk() == "high")
     f = A.forecast(now, "INC-2")["data"]
     check("every forecast carries a High, Medium or Low risk", f.get("risk") in ("High", "Medium", "Low"))
+    early = A.forecast(ENGINE.incident("INC-2")["opened"] + 80, "INC-2")
+    check("a forecast never says 'expect 0 to 0'", "0 to 0" not in early["say"] and early["data"].get("next_5_min_range") != [0, 0])
     d = A.describe_incident(now, "INC-2")["data"]
     check("an incident says which service reported it and how many servers are involved", "disk storage" in d["reported_by"][0] and d["servers_holding_these_pieces"] > 0)
     check("actions come with an expected recovery time", A.rank_actions(now, "INC-2")["card"].get("lasts", "").startswith("about"))

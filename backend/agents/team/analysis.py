@@ -426,6 +426,11 @@ def forecast(as_of, incident_id=None):
         why = "It is too small to forecast." if now5 < D.MIN_COUNT else "There are too few similar past cases to forecast a number."
         return out(f"{head} {why}", {**data, "forecast": why}, {"type": "stats", "title": "Trend", "items": items + [["Next 5 min", "not enough history" if now5 >= D.MIN_COUNT else "low"]]})
     lo, hi = (round(now5 * float(np.quantile(ratios, q))) for q in (.2, .8))
+    if hi == 0:        # in the past, bursts like this were usually over 5 minutes later: say that, not "0 to 0"
+        why = "Most similar past bursts had stopped 5 minutes later."
+        risk = "Medium" if risk == "High" else risk
+        return out(f"{risk} risk: {T[kind].lower()} is {trend} ({prev5}, then {now5} in 5 minutes). {why}", {**data, "risk": risk, "forecast": why, "based_on_similar_moments": len(ratios)},
+                   {"type": "stats", "title": "Next 5 minutes", "items": [["Risk", risk]] + items[1:] + [["Next 5 min", "usually stops"], ["Based on", f"{len(ratios)} similar moments"]]})
     return out(f"{head} Expect {lo} to {hi} in the next 5 minutes.", {**data, "next_5_min_range": [lo, hi], "based_on_similar_moments": len(ratios)},
                {"type": "stats", "title": "Next 5 minutes", "items": items + [["Next 5 min", f"{lo} to {hi}"], ["Based on", f"{len(ratios)} similar moments"]]})
 
