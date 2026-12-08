@@ -15,14 +15,15 @@ from collections import Counter, defaultdict, deque
 
 import numpy as np
 
+from backend import config
 from backend.data.hdfs_pipeline import classify
 
 from .prepare import KIND, block_id, folder_job
 
 WINDOW = 300          # seconds
-MIN_COUNT = 10
+MIN_COUNT = config.ALERT_MIN_COUNT
 EARLY_S, STALL_S = 60, 210
-CLEANUP = 3000        # delete requests in one minute = a mass cleanup
+CLEANUP = config.CLEANUP_DELETES_PER_MIN
 CLOSE_AFTER = 900     # an episode ends after 15 quiet minutes
 
 TITLES = {
@@ -159,6 +160,8 @@ class Detector:
         return b["median_per_1000"] * len(self.new_blocks) / 1000 if b else 0.0
 
     def limit(self, kind):
+        if config.ALERT_AT.get(kind) is not None:
+            return config.ALERT_AT[kind]
         b = self.baseline.get(kind)
         if not b or b["median_per_1000"] == 0:
             return MIN_COUNT

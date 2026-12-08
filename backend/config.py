@@ -41,6 +41,25 @@ HDFS_EXPLORER_LINES = HDFS_OUT / "lines_explorer.parquet"
 HDFS_DASHBOARD = HDFS_OUT / "dashboard"                    # JSON files the dashboard shows
 HDFS_AGENT_OUT = HDFS_OUT / "agent"                        # trained models and replay data
 
+# ---------------------------------------------------------------- live alert numbers
+# Restart the backend after changing any of these.
+
+# "alert at N" for each problem (blocks in 5 minutes).
+# None = work it out from past logs and current traffic. A number = always use that number.
+ALERT_AT = {
+    "write_error": None,          # Errors while saving data
+    "stalled_write": None,        # Backup copies missing
+    "delete_error": None,         # Delete failed, data not found
+    "unexpected_copy": None,      # Extra copies nobody expected
+    "empty_packet": None,         # Empty data received
+    "copy_failed": None,          # Copying to another server failed
+    "predicted_failure": None,    # New data likely to fail
+}
+ALERT_MIN_COUNT = 10              # a worked-out "alert at" is never lower than this
+ALERT_MARGIN = 1.2                # open an incident at 1.2 x "alert at" ...
+ALERT_SUSTAIN_S = 120             # ... or after staying at "alert at" for this many seconds
+CLEANUP_DELETES_PER_MIN = 3000    # this many delete requests in one minute = mass cleanup
+
 # ---------------------------------------------------------------- agent and project assets
 AI_CACHE = OPENSTACK_OUT / "agent_ai_cache.json"           # saved AI explanations
 TEMPLATE_DIR = ROOT / "backend" / "templates"              # loghub log templates

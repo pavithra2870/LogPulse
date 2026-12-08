@@ -16,7 +16,7 @@ from backend import config
 from . import detector as D
 from .prepare import DB
 
-MARGIN, SUSTAIN = 1.2, 120       # an anomaly must be 20% above its limit, or stay above it for 2 minutes
+MARGIN, SUSTAIN = config.ALERT_MARGIN, config.ALERT_SUSTAIN_S   # how far, or how long, above its limit an anomaly must be
 TICK = 5                         # log-seconds between checks
 
 
