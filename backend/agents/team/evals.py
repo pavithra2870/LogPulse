@@ -130,17 +130,16 @@ def eval_prediction(failed, new_failed):
     for t in range(E.start_time + 900, E.clock - 400, 300):
         for k in ("predicted_failure", "stalled_write", "write_error"):
             now5 = len(A.seen(t, k, t - 300))
-            ser = {int(a): b for a, b in A.history()["series_5min"].get(k, {}).items()}
-            ratios = [ser.get(x + 1, 0) / v for x, v in ser.items() if v >= max(D.MIN_COUNT, 0.4 * now5)]
-            if now5 < D.MIN_COUNT or len(ratios) < 5:
+            ahead = A.next_five(t, k) if now5 >= D.MIN_COUNT else None
+            if not ahead:
                 continue
+            expected, lo, hi = ahead
             real = len(A.seen(t + 300, k, t))
-            lo, mid, hi = (now5 * float(np.quantile(ratios, q)) for q in (.2, .5, .8))
             n += 1
-            ok += round(lo) <= real <= round(hi)
-            err.append(abs(mid - real))
+            ok += lo <= real <= hi
+            err.append(abs(expected - real))
             naive.append(abs(now5 - real))
-    r.update(forecasts=n, inside_range=ok / n, aimed_for=0.6, typical_error=round(st.mean(err), 1), error_of_guessing_no_change=round(st.mean(naive), 1))
+    r.update(forecasts=n, inside_range=ok / n, aimed_for=0.9, typical_error=round(st.mean(err), 1), error_of_guessing_no_change=round(st.mean(naive), 1))
     show("prediction", early_precision=f"{r['early_precision']:.1%}", early_recall=f"{r['early_recall']:.1%}", cleanup_warnings=f"{came}/{warned}", lead=lead, size=f"{inside}/{ranged}", in_range=f"{r['inside_range']:.0%}", err=r["typical_error"], naive=r["error_of_guessing_no_change"])
     R["agents"]["prediction"] = r
 

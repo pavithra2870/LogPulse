@@ -10,3 +10,5 @@ catboost>=1.2
 scipy>=1.12
 langchain>=1.0
 langchain-groq>=1.0
+torch>=2.4          # only for the LSTM experiment (backend/models/lstm.py)
+# chronos-forecasting   # optional, only for backend/models/forecast.py

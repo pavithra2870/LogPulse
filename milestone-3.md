@@ -228,7 +228,7 @@ Across all 11 incidents: **6 links kept and 20 rejected** (12 because the model 
 | Tool | What it does |
 |---|---|
 | Predict new pieces | Runs the CatBoost model on newly created pieces |
-| Forecast | After a cleanup: how often delete errors followed before. Otherwise: rising, steady or falling, and a likely range for the next 5 minutes |
+| Forecast | After a cleanup: how often delete errors followed before. Otherwise: rising, steady or falling, and what to expect in the next 5 minutes |
 | Rank server risk | Finds servers we are at least 99% sure are over twice as bad as average, without judging a server on a handful of pieces |
 
 Every forecast starts with a risk level:
@@ -236,7 +236,9 @@ Every forecast starts with a risk level:
 - **Medium:** above it but falling, or half way there and rising.
 - **Low:** anything else.
 
-If similar past bursts had usually stopped 5 minutes later, it says that, and the level is at most Medium.
+**The 5-minute number:** for the three common problems (likely to fail, missing copies, saving errors), a second small CatBoost model reads the last half hour of counts and how busy the cluster is. It gives an expected number and a range that should be right about 9 times in 10. The range is sized from how wrong the model was on older logs it had not learned from (this is called conformal prediction).
+
+For the other problems there is too little history for a model, so it looks at what followed similar moments. If those had usually stopped 5 minutes later, it says that, and the level is at most Medium.
 
 After a cleanup, the level comes from how often delete errors followed before.
 
@@ -368,8 +370,8 @@ We test in two layers: **each agent on its own**, then **the team together**.
 | Correlation | Do incidents unrelated to cleanups get tied to one? | **0 of 7** |
 | Prediction | The model on pieces it never saw | Precision **95.3%**, recall **82.4%** |
 | Prediction | After each cleanup warning, did delete errors follow? | **4 of 4**, 23 to 91 seconds after the warning |
-| Prediction | 104 five-minute forecasts. How often was the truth inside our range? | **60%**, and we aimed for 60% |
-| Prediction | Is the forecast better than guessing "no change"? | Barely: error **8.9** against **9.2** |
+| Prediction | 104 five-minute forecasts. How often was the truth inside our range? | **89%**, and we aimed for 90% |
+| Prediction | Is the forecast better than guessing "no change"? | Yes: error **7.6** against **9.2**, about 17% less |
 | Recommendation | For each incident, is the action we expected among those given? | **11 of 11** |
 | Recommendation | In quiet moments, does it say "no action"? | **7 of 7** |
 
@@ -522,7 +524,7 @@ It replays past logs line by line, as if they were arriving now.
 |---|---|
 | The supervisor picks the wrong agent on 3 to 5 of 20 casual questions, mostly mixing up "what is next" and "what to do" | More examples, and suggested follow-up buttons |
 | AI wording can mislead even when the numbers are right | Let code write the automatic incident reports |
-| The 5-minute forecast is weak | Show only rising, steady or falling |
+| The 5-minute forecast learned from little history, so its ranges are wide | Train it on more days of logs |
 | The AI is hosted | Add an AI that runs on the laptop |
 | Only HDFS | Add the other 5 kinds of logs |
 

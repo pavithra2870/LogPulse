@@ -118,6 +118,8 @@ def main():
     series = {k: {str(x): v for x, v in counts[k].items()} for k in counts}
     (OUT / "history.json").write_text(json.dumps({"episodes": episodes, "cleanups": after, "series_5min": series, "new_blocks": {str(k): v for k, v in new.items()}}))
     (OUT / "baseline.json").write_text(json.dumps({"kinds": baseline, "early_threshold": cut, "start_offset": start_offset, "learned_until": D.text(d.now)}, indent=1))
+    from . import forecaster
+    forecaster.train()
     print(f"  done ({time.time() - t0:.0f}s)")
 
 

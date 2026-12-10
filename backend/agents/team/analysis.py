@@ -14,6 +14,7 @@ from scipy import stats
 
 from backend import config
 from backend.live import detector as D
+from backend.live import forecaster
 from backend.live.engine import ENGINE, connect, level
 
 from . import memory, runbook
@@ -397,8 +398,18 @@ def predict_new_pieces(as_of, minutes=10):
                 "stats": [["Likely to fail", len(hits)], ["Usual", round(usual)], ["New pieces", f"{new:,}"]]})
 
 
+def next_five(as_of, kind):
+    """(expected, low, high) problems in the next 5 minutes from the forecast model, or None."""
+    ser = {int(k): v for k, v in history()["series_5min"].get(kind, {}).items()}
+
+    def count(end):          # the 5 minutes up to `end`; anything before the replay comes from the history
+        return len(seen(end, kind, end - 299)) + (ser.get((end - 1) // 300, 0) if end - 300 < ENGINE.start_time else 0)
+    traffic = ro().execute("select count(*) from blocks where created>? and created<=?", (D.text(as_of - 300), D.text(as_of))).fetchone()[0]
+    return forecaster.predict([count(as_of - 300 * j) for j in range(forecaster.LAGS)], traffic, kind)
+
+
 def forecast(as_of, incident_id=None):
-    """What happens next? Uses what followed similar moments in the past."""
+    """What happens next? A forecast model for the common problems, past similar moments for the rest."""
     i = get(incident_id, as_of)
     sig, main = cases(i, as_of) if i else ({}, None)
     if i and not main:
@@ -422,6 +433,12 @@ def forecast(as_of, incident_id=None):
     data = {"risk": risk, "problem": T[kind], "trend": trend, "previous_5_min": prev5, "last_5_min": now5, "alert_above": limit}
     items = [["Risk", risk], ["Trend", trend], ["Previous 5 min", prev5], ["Last 5 min", now5]]
     head = f"{risk} risk: {T[kind].lower()} is {trend} ({prev5}, then {now5} in 5 minutes)."
+    ahead = next_five(as_of, kind) if now5 >= D.MIN_COUNT else None
+    if ahead:
+        expected, lo, hi = ahead
+        return out(f"{head} Expect about {expected} in the next 5 minutes; 9 times in 10 it should be {lo} to {hi}.",
+                   {**data, "next_5_min_expected": expected, "next_5_min_range": [lo, hi], "range_holds": "about 9 times in 10"},
+                   {"type": "stats", "title": "Next 5 minutes", "items": items + [["Next 5 min", f"about {expected}"], ["9 in 10 range", f"{lo} to {hi}"]]})
     if now5 < D.MIN_COUNT or len(ratios) < 5:
         why = "It is too small to forecast." if now5 < D.MIN_COUNT else "There are too few similar past cases to forecast a number."
         return out(f"{head} {why}", {**data, "forecast": why}, {"type": "stats", "title": "Trend", "items": items + [["Next 5 min", "not enough history" if now5 >= D.MIN_COUNT else "low"]]})

@@ -123,8 +123,8 @@ These differ from Milestone 2 because alerting now compares with the usual level
 | Correlation | False links on random healthy pieces | 0 of 20 |
 | Prediction | Early model precision / recall | 95.3% / 82.4% |
 | Prediction | Cleanup warnings that came true | 4 of 4 |
-| Prediction | 5-minute forecasts inside their range | 60% (aimed 60%) |
-| Prediction | Forecast error vs guessing "no change" | 8.9 vs 9.2 |
+| Prediction | 5-minute forecasts inside their range | 89% (aimed 90%) |
+| Prediction | Forecast error vs guessing "no change" | 7.6 vs 9.2 |
 | Recommendation | Expected action given (we wrote both rules and test) | 11 of 11 |
 | Recommendation | Said "no action" when all was normal | 7 of 7 |
 
@@ -212,7 +212,7 @@ The second one uses much of the AI's free daily limit. Don't run it just before 
 |---|---|---|
 | 1 | Supervisor picks the wrong agent for some casual questions (16-17 of 20) | Add examples for prediction vs recommendation, add "Also ask" buttons, test with questions written by a teammate |
 | 2 | AI wording can mislead even when numbers are right | Code writes the automatic incident reports |
-| 3 | The 5-minute forecast barely beats guessing "no change" | Show only rising / steady / falling, and lead with the early model and cleanup warning |
+| 3 | The 5-minute forecast learned from little history, so its ranges are wide | Train it on more days of logs |
 
 ## Limits
 - Replay of past logs, not a live system.
