@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { int } from "../format.js";
 import { Badge, Seg } from "../ui.jsx";
+import EvidenceGraph from "../EvidenceGraph.jsx";
 
 const SPEEDS = [{ value: 10, label: "10x" }, { value: 30, label: "30x" }, { value: 60, label: "60x" }, { value: 120, label: "120x" }];
 const ORDER = ["log_analysis", "correlation", "prediction", "recommendation"];
@@ -141,6 +142,7 @@ export default function Live() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState(null);
   const [online, setOnline] = useState(true);
+  const [graphFor, setGraphFor] = useState(null);
   const box = useRef(null), end = useRef(null);
   const ref = useRef({});
   ref.current = { current, draft, chats };
@@ -240,7 +242,8 @@ export default function Live() {
         </aside>
 
         <section className="card conv">
-          <header className="spread"><h2>{chat ? chat.title : "Chat"} {incident && <Risk i={incident} />}</h2>{incident && <button className="chip" onClick={() => act(() => post(`/incidents/${incident.id}/investigate`))}>Investigate again</button>}</header>
+          <header className="spread"><h2>{chat ? chat.title : "Chat"} {incident && <Risk i={incident} />}</h2>{incident && <span className="row" style={{ gap: 8 }}><button className={`chip ${graphFor === incident.id ? "on" : ""}`} aria-pressed={graphFor === incident.id} onClick={() => setGraphFor(graphFor === incident.id ? null : incident.id)}>Evidence graph</button><button className="chip" onClick={() => act(() => post(`/incidents/${incident.id}/investigate`))}>Investigate again</button></span>}</header>
+          {incident && graphFor === incident.id && <EvidenceGraph incident={incident} clock={s.clock} />}
           <div className="scroll" ref={end}>
             {!shown.length && (
               <div className="empty">

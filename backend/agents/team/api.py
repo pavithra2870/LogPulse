@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from backend.live import detector as D
 from backend.live.engine import ENGINE
 
-from . import memory, runbook, service
+from . import analysis, memory, runbook, service
 
 router = APIRouter(prefix="/api/live")
 
@@ -110,6 +110,15 @@ def investigate(iid: str):
     if not ENGINE.incident(iid):
         raise HTTPException(404, "no such incident")
     return service.public(service.investigate(iid))
+
+
+@router.get("/incidents/{iid}/graph")
+def graph(iid: str):
+    with ENGINE.lock:
+        g = analysis.evidence_graph(ENGINE.clock, iid) if ENGINE.incident(iid) else None
+    if not g:
+        raise HTTPException(404, "no such incident")
+    return g
 
 
 class Decision(BaseModel):

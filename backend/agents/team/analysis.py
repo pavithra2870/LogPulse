@@ -318,6 +318,37 @@ def link_events(as_of, incident_id=None):
                 "rows": [[x["event"], x["time"], x["order"], f"{x['shared_percent']}% ({x['how']})", f"{x['chance_percent']}%", x["check"]] for x in links[:6]]})
 
 
+def evidence_graph(as_of, incident_id):
+    """What led to what, as boxes and lines: earlier events, the main problem, the servers holding it."""
+    i = get(incident_id, as_of)
+    if not i:
+        return None
+    sig, main = cases(i, as_of)
+    nodes, edges = [], []
+    if not main:
+        nodes.append({"id": "main", "column": 1, "title": "No problem yet", "sub": "watching after the cleanup"})
+        for n, c in enumerate(i["cleanups"]):
+            nodes.append({"id": f"e{n}", "column": 0, "title": "Mass cleanup", "sub": f"{c['folder']} at {D.text(c['start'])[11:]}"})
+            edges.append({"from": f"e{n}", "to": "main", "label": "trigger seen", "kind": "watch"})
+        return {"incident": i["id"], "nodes": nodes, "edges": edges}
+    mine = list({x["block"] for x in sig[main]})
+    nodes.append({"id": "main", "column": 1, "title": T[main], "sub": f"{len(mine):,} pieces, from {D.text(sig[main][0]['t'])[11:]}"})
+    for n, x in enumerate(link_events(as_of, i["id"])["data"].get("links", [])):
+        folder = x["event"].startswith("Mass cleanup of ")
+        nodes.append({"id": f"e{n}", "column": 0, "title": "Mass cleanup" if folder else x["event"],
+                      "sub": f"{x['event'][16:]} at {x['time']}" if folder else f"from {x['time']}"})
+        when = "same time" if x["order"] == "same time" else f"{x['gap_seconds']}s {x['order']}"
+        edges.append({"from": f"e{n}", "to": "main", "kind": "kept" if x["check"] == "kept" else "rejected",
+                      "label": f"{x['shared_percent']}% shared, {when}", "check": x["check"]})
+    db = ro()
+    use_ids(db, mine)
+    held = db.execute("select server,count(distinct block_id) from copies where block_id in c and t<=? group by 1 order by 2 desc limit 5", (D.text(as_of),)).fetchall()
+    for n, (server, count) in enumerate(held):
+        nodes.append({"id": f"s{n}", "column": 2, "title": server, "sub": f"{count:,} of these pieces"})
+        edges.append({"from": "main", "to": f"s{n}", "label": f"{100 * count / len(mine):.1f}%", "kind": "holds"})
+    return {"incident": i["id"], "nodes": nodes, "edges": edges}
+
+
 def build_timeline(as_of, incident_id=None):
     i = get(incident_id, as_of)
     if not i:
