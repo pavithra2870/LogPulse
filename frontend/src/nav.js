@@ -6,7 +6,7 @@ export const DEFAULT_DATASET = "openstack";
 export function readRoute() {
   const [section, dataset, page, ...rest] = window.location.pathname.replace(/^\//, "").split("/");
   return {
-    section: ["data", "results", "agent", "team"].includes(section) ? section : "live",
+    section: ["data", "results", "agent", "team", "lab"].includes(section) ? section : "live",
     dataset: dataset === "hdfs" ? "hdfs" : DEFAULT_DATASET,
     page: page || "overview",
     arg: decodeURIComponent(rest.join("/")),

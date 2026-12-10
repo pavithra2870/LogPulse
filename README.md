@@ -9,45 +9,52 @@ AI agents that read logs, spot unusual behaviour, warn early and suggest what to
 **What LogPulse does:** it watches the logs, tells apart everyday errors from real anomalies, warns before failures where it can, and explains each one with proof from the logs.
 
 - **Detects** unusual behaviour by comparing with the system's own history
-- **Predicts** which new data will likely fail, from its first 60 seconds
-- **Connects** related events, such as a mass cleanup followed by delete errors
-- **Recommends** actions from a runbook, ranked
+- **Predicts** which new data will likely fail from its first 60 seconds, and how many problems to expect in the next 5 minutes
+- **Connects** related events, and keeps a link only if it passes a statistical check
+- **Recommends** actions from editable runbooks, and remembers what you rejected
 - **Chats** with you about any of it, and starts the conversation itself when something is wrong
 
 Code and models find the problems. The AI decides who investigates and puts it into plain English.
 
 **Data:** public logs from [loghub](https://github.com/logpai/loghub): OpenStack (a cloud that runs virtual machines) and HDFS (a storage system that keeps 3 copies of every file piece).
 
-**Built with:** Python, LangGraph, LangChain, Groq, CatBoost, FastAPI, React.
+**Built with:** Python, LangGraph, LangChain, Groq, CatBoost, PyTorch, FastAPI, React.
 
-Built for a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
+Started at a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 
-### Multi-agent assistant
+## Multi-agent assistant
+
 - HDFS logs are replayed as if live.
 - The detector (rules + early CatBoost model) labels problems **normal** or **anomaly**.
 - An anomaly opens an incident and wakes the **supervisor** by itself. You can also ask anytime.
 
-| Agent | Answers |
-|---|---|
-| Log analysis | What happened? |
-| Correlation | What is connected? |
-| Prediction | What is next? |
-| Recommendation | What should we do? |
+| Agent | Answers | How |
+|---|---|---|
+| Log analysis | What happened? | counts against the usual level, log search |
+| Correlation | What is connected? | shared pieces or folder, order in time, lift and a binomial test |
+| Prediction | What is next? | early failure model, 5-minute forecast with a range |
+| Recommendation | What should we do? | runbooks, ranked, with your past decisions |
+
+**On screen**
+- **Live assistant:** the replay, incidents, chat, and an **evidence graph** per incident
+- **How the agents work:** the test results
+- **Model lab:** every model tried, side by side
+- **Dataset analysis:** dashboards for both datasets
 
 ## Highlights
 
 **What the agents found by themselves**
 - When a job's folder is mass deleted, "delete failed" errors follow. 98% of them come from that folder (4 of 4 times in the replay).
-- Pieces that had been copied again fail deletion far more: 45% of failed ones, against 2% of healthy ones (first burst).
+- In the first burst, 45% of failed pieces had been copied again, against 2% of healthy ones. This does not hold for every cleanup.
 - Sometimes the right advice is **do nothing**: all 536 pieces in one incident were being deleted anyway, so no wanted data was at risk.
 
 **What makes the agents trustworthy**
 - **Not an AI wrapper:** with the AI switched off, all findings and actions still appear.
 - **Checked answers:** every number, time, server and folder must come from a tool.
 - **No peeking:** agents see logs only up to the replay clock.
+- **Private:** server addresses are replaced with stand-ins before text goes to the AI.
 - **Honest:** they say "likely", not "caused", and say when something can't be predicted.
 - **Predicts live:** the early model's live predictions match the offline test exactly (1,452 of 1,452).
-- **Fast:** the detector can read 3.5 hours of logs in about 15 seconds; a full investigation takes about 7 seconds.
 
 ## Results
 
@@ -62,15 +69,38 @@ Built for a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 | Only 4 of 198 "abnormal" VMs really failed | 4 of 203 servers: 10-22% of writes linked to failures, average 2.7% |
 | Cloud went quiet for 5.6 hours after a login failure | Biggest spike (644,359 lines in 10 min) was harmless cleanup |
 
-### Models (HDFS, on 115,013 unseen pieces, 1,679 failed)
+### Will a piece fail? (115,013 unseen pieces, 1,679 failed)
 
-| Model | Precision | Recall | F1 | False alarms |
-|---|---|---|---|---|
-| **Early CatBoost (first 60 s)** | 95.3% | 82.4% | 0.884 | 68 |
-| Full CatBoost (whole history) | 99.9% | 95.8% | 0.978 | 2 |
-| Isolation Forest (no labels) | 74.7% | 62.3% | 0.679 | 355 |
+| Model, judged after 60 seconds | Precision | Recall | F1 |
+|---|---|---|---|
+| **CatBoost (used live)** | 95.3% | 82.4% | 0.884 |
+| LSTM | 95.3% | 82.8% | 0.886 |
+| Transformer | 95.3% | 82.7% | 0.886 |
+| LSTM next event, trained on healthy pieces only | 94.9% | 82.6% | 0.883 |
+
+All tie. Most missed failures only happen later, when the piece is deleted, so the first 60 seconds can't show them. The simplest model stays.
+
+| Model, judged on the whole story | F1 |
+|---|---|
+| CatBoost | 0.978 |
+| LSTM | 0.976 |
+| Transformer (3 runs: 0.949 to 0.992) | 0.988 |
+| Isolation Forest (healthy pieces only) | 0.679 |
 
 Calling everything healthy scores 98.5% accuracy, so we don't quote accuracy.
+
+### How many problems in the next 5 minutes? (typical error, lower is better)
+
+| Guess "no change" | Similar past moments | Hawkes style | Chronos | **CatBoost (used live)** |
+|---|---|---|---|---|
+| 9.0 | 8.9 | 9.1 | 8.6 | **7.8** |
+
+Ranges use conformal prediction. The live "9 in 10" range held 89% of the time.
+
+### Tried and not used
+- **Surroundings of a piece** (its servers, job, folder): no gain.
+- **Scoring pieces when a cleanup starts:** the model did worse than a one-line rule.
+- **Change-point detection:** warned about 2.5 minutes early for one problem type only, and 6 of 14 flags led to nothing.
 
 ### Log analysis agent (Milestone 2)
 
@@ -83,7 +113,7 @@ Calling everything healthy scores 98.5% accuracy, so we don't quote accuracy.
 
 AI explanations, graded by a second AI (26 of them, out of 5): grounded 4.58, useful 4.23, clear 4.96.
 
-### Live detector (Milestone 3, HDFS, 3.5 hours, 2,163,436 lines)
+### Live detector (HDFS, 3.5 hours, 2,163,436 lines)
 
 | | Result |
 |---|---|
@@ -121,6 +151,7 @@ These differ from Milestone 2 because alerting now compares with the usual level
 | Log analysis | Precision / recall | 96.9% / 97.4% |
 | Correlation | Delete bursts linked to the right cleanup, in order | 4 of 4 |
 | Correlation | False links on random healthy pieces | 0 of 20 |
+| Correlation | Links judged across all incidents | 6 kept, 20 rejected |
 | Prediction | Early model precision / recall | 95.3% / 82.4% |
 | Prediction | Cleanup warnings that came true | 4 of 4 |
 | Prediction | 5-minute forecasts inside their range | 89% (aimed 90%) |
@@ -132,22 +163,22 @@ These differ from Milestone 2 because alerting now compares with the usual level
 
 | Test | Result |
 |---|---|
-| Automatic investigations completed | 11 of 11, typically 7 s |
+| Automatic investigations completed | 11 of 11, typically 12 s |
 | Answers backed by evidence | 23 of 23 |
 | Facts correct | 6 of 6 |
 | Trick questions handled | 6 of 6 |
 | No looking into the future | 4 of 4 |
 | Follow-up questions remembered | 3 of 3 |
-| Second AI agreed with the meaning | 27 of 28 |
+| Second AI agreed with the meaning | 25 of 28 |
 | Works with AI switched off | 11 of 11 |
 | Right agent picked, questions we wrote | 27 of 27 |
-| Right agent picked, fresh casual questions | 16 of 20 and 17 of 20 |
+| Right agent picked, fresh casual questions | 15 to 17 of 20 |
 
-The supervisor's hand-off was changed after most of these tests. Only agent choice and the browser demo were rechecked.
+The chat tests were run before the new 5-minute forecast went in.
 
 ## Setup
 
-Needs Python 3.12 and Node 20.
+Needs Python 3.11 or newer and Node 20.
 
 ```powershell
 python -m venv venv
@@ -186,22 +217,36 @@ cd frontend; npm run dev
 ```
 Open http://localhost:5173
 
-## Evals (optional)
+Alert levels can be changed in `backend/config.py`.
+
+## Tests and experiments (optional)
 
 ```powershell
+venv\Scripts\python -m backend.agents.team.checks          # quick checks, no AI
 venv\Scripts\python -m backend.agents.log_analysis.eval_agent
-venv\Scripts\python -m backend.agents.team.evals
+venv\Scripts\python -m backend.agents.team.evals           # uses much of the AI's free daily limit
 ```
-The second one uses much of the AI's free daily limit. Don't run it just before a demo.
+
+The Model lab page shows the results of these:
+
+```powershell
+venv\Scripts\python -m backend.models.lstm
+venv\Scripts\python -m backend.models.transformer          # about 2 hours on a laptop CPU
+venv\Scripts\python -m backend.models.context
+venv\Scripts\python -m backend.models.cleanup
+venv\Scripts\python -m backend.models.changepoint
+venv\Scripts\python -m backend.models.forecast             # needs: pip install chronos-forecasting
+```
 
 ## Folders
 
 | Folder | What is in it |
 |---|---|
-| `backend/data` | Milestone 1 analysis |
-| `backend/agents/log_analysis` | Milestone 2 agent |
-| `backend/live` | Log replay, detector, incidents |
-| `backend/agents/team` | Supervisor, agents, tools, runbook |
+| `backend/data` | Dataset analysis |
+| `backend/agents/log_analysis` | First log analysis agent |
+| `backend/live` | Log replay, detector, incidents, forecast |
+| `backend/agents/team` | Supervisor, agents, tools, runbooks |
+| `backend/models` | Model experiments |
 | `backend/api` | API |
 | `frontend` | Dashboard |
 | `figures` | Diagrams |
@@ -210,12 +255,12 @@ The second one uses much of the AI's free daily limit. Don't run it just before 
 
 | # | Problem | Fix |
 |---|---|---|
-| 1 | Supervisor picks the wrong agent for some casual questions (16-17 of 20) | Add examples for prediction vs recommendation, add "Also ask" buttons, test with questions written by a teammate |
+| 1 | Supervisor picks the wrong agent for some casual questions (15-17 of 20) | Add examples for prediction vs recommendation, test with questions written by someone else |
 | 2 | AI wording can mislead even when numbers are right | Code writes the automatic incident reports |
 | 3 | The 5-minute forecast learned from little history, so its ranges are wide | Train it on more days of logs |
 
 ## Limits
 - Replay of past logs, not a live system.
-- HDFS failure labels come from rules on the same logs, so real-world scores would likely be lower.
+- One cluster, and failure labels come from rules on the same logs, so real-world scores would likely be lower.
 - Burst size cannot be predicted.
 - "Accept" records a decision. Nothing is changed on any server.

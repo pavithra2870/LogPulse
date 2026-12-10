@@ -157,3 +157,11 @@ input[type="search"], select { background: var(--sunk); border: 1.5px solid var(
 .acts li.held > div > b { color: var(--muted); font-weight: 500; }
 .acts .before { color: var(--clay); }
 @media (max-width: 1100px) { .live-main { grid-template-columns: 1fr; } .chats, .side-panels { max-height: none; } .team { grid-template-columns: 1fr; } }
+
+/* evidence graph and model lab */
+.graph { border: 1.5px solid var(--rule); border-radius: 6px; padding: 12px; margin-bottom: 10px; max-height: 390px; overflow: auto; flex-shrink: 0; background: var(--paper); }
+.graph-head { font: 800 11px Archivo, sans-serif; fill: var(--ink-2); }
+.graph-title { font: 700 12.5px Archivo, sans-serif; fill: var(--ink); }
+.graph-sub { font: 400 11px var(--mono); fill: var(--ink-2); }
+.graph-links { margin: 8px 0 6px; padding-left: 18px; }
+.lab-bar { display: grid; grid-template-columns: 1fr 44px; gap: 8px; align-items: center; }

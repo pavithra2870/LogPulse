@@ -3,6 +3,7 @@ import { go, navigate, readRoute, switchDataset } from "./nav.js";
 import Agent from "./pages/Agent.jsx";
 import Live from "./pages/Live.jsx";
 import Team from "./pages/Team.jsx";
+import Lab from "./pages/Lab.jsx";
 import Results from "./pages/Results.jsx";
 import { PageHead } from "./ui.jsx";
 import Overview from "./pages/Overview.jsx";
@@ -88,8 +89,9 @@ export default function App() {
         </div>
         <button className={`nav-item ${route.section === "live" ? "active" : ""}`} onClick={() => navigate("/live")}>Live assistant</button>
         <button className={`nav-item ${route.section === "team" ? "active" : ""}`} onClick={() => navigate("/team")}>How the agents work</button>
-        {!["live", "team"].includes(route.section) && <div className="nav-label">Dataset</div>}
-        {!["live", "team"].includes(route.section) && <div className="ds">
+        <button className={`nav-item ${route.section === "lab" ? "active" : ""}`} onClick={() => navigate("/lab")}>Model lab</button>
+        {!["live", "team", "lab"].includes(route.section) && <div className="nav-label">Dataset</div>}
+        {!["live", "team", "lab"].includes(route.section) && <div className="ds">
           {Object.entries(DATASETS).map(([id, d]) => (
             <button key={id} className={id === route.dataset ? "on" : ""} aria-pressed={id === route.dataset} onClick={() => switchDataset(id)}>{d.name}<small>{d.sub}</small></button>
           ))}
@@ -107,7 +109,7 @@ export default function App() {
           </div>
         )}
       </aside>
-      <main className={`main ${route.section === "live" ? "wide" : ""}`}>{route.section === "live" ? <Live /> : route.section === "team" ? <Team /> : isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : route.section === "results" ? <Results dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
+      <main className={`main ${route.section === "live" ? "wide" : ""}`}>{route.section === "live" ? <Live /> : route.section === "team" ? <Team /> : route.section === "lab" ? <Lab /> : isData ? <Page key={route.dataset + page.id} arg={route.arg} dataset={route.dataset} /> : route.section === "results" ? <Results dataset={route.dataset} /> : <Agent key={route.dataset} dataset={route.dataset} />}</main>
     </div>
   );
 }

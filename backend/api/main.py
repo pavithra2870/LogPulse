@@ -83,6 +83,19 @@ def search_logs(
     return {"total": int(len(d)), "offset": offset, "rows": to_records(d.iloc[offset:offset + limit])}
 
 
+# ---------------------------------------------------------------- model experiments (backend/models)
+LAB = ["models", "lstm", "transformer", "context", "cleanup", "forecast", "changepoint"]
+
+
+@app.get("/api/models")
+def model_lab():
+    folder = config.ROOT / "data" / "processed" / "hdfs" / "agent"
+    found = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in LAB if (folder / f"{n}.json").exists()}
+    if "models" not in found:
+        raise HTTPException(404, "Run: python -m backend.agents.log_analysis.hdfs_prepare")
+    return found
+
+
 # ---------------------------------------------------------------- HDFS dataset
 HDFS_OUT = config.ROOT / "data" / "processed" / "hdfs"
 HDFS_SECTIONS = ["overview", "timeline", "events", "failures", "nodes", "quality", "insights"]
