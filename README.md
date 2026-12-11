@@ -102,7 +102,7 @@ Ranges use conformal prediction. The live "9 in 10" range held 89% of the time.
 - **Scoring pieces when a cleanup starts:** the model did worse than a one-line rule.
 - **Change-point detection:** warned about 2.5 minutes early for one problem type only, and 6 of 14 flags led to nothing.
 
-### Log analysis agent (Milestone 2)
+### Log analysis agent
 
 | | OpenStack | HDFS |
 |---|---|---|
@@ -123,7 +123,7 @@ AI explanations, graded by a second AI (26 of them, out of 5): grounded 4.58, us
 | Write errors and missing copies | Normal level, so no incident |
 | Mass cleanup followed by delete errors | 4 of 4, 23 to 91 s later |
 
-These differ from Milestone 2 because alerting now compares with the usual level.
+These differ from the log analysis agent because alerting now compares with the usual level.
 
 ### Normal alert or anomaly
 
