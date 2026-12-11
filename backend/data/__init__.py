@@ -1,1 +1,1 @@
-"""LogPulse data analysis pipeline (Milestone 1)."""
+"""LogPulse data analysis pipeline."""

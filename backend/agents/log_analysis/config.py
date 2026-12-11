@@ -2,7 +2,7 @@
 from backend.data import config as data_config
 
 ROOT = data_config.ROOT
-LOGS = data_config.OUT_DIR / "logs.parquet"            # produced by the Milestone 1 pipeline
+LOGS = data_config.OUT_DIR / "logs.parquet"            # produced by the data analysis pipeline
 CACHE = data_config.OUT_DIR / "agent_ai_cache.json"    # saved AI answers, so a demo still works offline
 NORMAL = ["normal1", "normal2"]
 RUNS = {"abnormal": "Failure-injection run", "normal2": "Normal run 2", "normal1": "Normal run 1"}

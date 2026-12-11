@@ -1,4 +1,4 @@
-"""Run the full Milestone 1 pipeline:  python -m backend.data.run_pipeline
+"""Run the full data analysis pipeline:  python -m backend.data.run_pipeline
 
 raw logs -> parse -> templates -> sessions -> metrics -> anomalies -> validation -> insights
 Writes:

@@ -35,10 +35,10 @@ function Tooltip({ tip }) {
 }
 
 /* ---------------- Time series (line + area) with flagged points ---------------- */
-export function TimeSeries({ rows, height = 220, color = "var(--accent)", yFmt = (v) => v, xFmt, tipFmt, band, marks = [] }) {
+export function TimeSeries({ rows, height = 220, color = "var(--accent)", yFmt = (v) => v, xFmt, tipFmt, band, marks = [], strip }) {
   const [ref, W] = useWidth();
   const [tip, setTip] = useState(null);
-  const m = { t: 10, r: 12, b: 24, l: 44 };
+  const m = { t: 10, r: 12, b: strip ? 42 : 24, l: 44 };
   if (!rows.length) return <div ref={ref} className="empty">No data</div>;
   const xs = rows.map((r) => r.x), ys = rows.map((r) => r.y ?? 0);
   const yMax = Math.max(...ys, band ? band[1] : 0) * (marks.length ? 1.2 : 1.1) || 1;
@@ -73,6 +73,14 @@ export function TimeSeries({ rows, height = 220, color = "var(--accent)", yFmt =
         {rows.map((r, i) => r.flag && (
           <circle key={i} cx={x(r.x)} cy={y(r.y ?? 0)} r="5" fill="var(--fault)" stroke="var(--surface)" strokeWidth="2" />
         ))}
+        {strip && (
+          <g>
+            <rect x={m.l} width={W - m.l - m.r} y={height - m.b + 4} height="12" fill="var(--sunk)" />
+            {rows.map((r, i) => strip(r) && (
+              <rect key={i} x={x(r.x)} width={Math.max(1, Math.min(x(xs[1]) - m.l, W - m.r - x(r.x)))} y={height - m.b + 4} height="12" fill={strip(r)} />
+            ))}
+          </g>
+        )}
         <g className="axis">
           {xt.map((t, i) => (
             <text key={i} x={x(t)} y={height - 6} textAnchor={i === 0 ? "start" : i === 5 ? "end" : "middle"}>{xFmt ? xFmt(t) : t}</text>

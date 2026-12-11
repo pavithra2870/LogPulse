@@ -1,6 +1,6 @@
 // Routes:  /live                         the live assistant (default)
 //          /agent/<dataset>              Agent 1: log analysis
-//          /data/<dataset>/<page>/<arg>  Milestone 1 dataset analysis
+//          /data/<dataset>/<page>/<arg>  dataset analysis
 export const DEFAULT_DATASET = "openstack";
 
 export function readRoute() {

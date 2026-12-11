@@ -18,7 +18,7 @@ import { HAnomalies, HLogs, HNodes, HOverview, HQuality } from "./pages/Hdfs.jsx
 const Pipeline = () => (
   <div className="stack">
     <PageHead title="Analysis pipeline">How raw logs become findings. Both datasets go through the same six steps.</PageHead>
-    <div className="card"><img src="/pipeline.svg" alt="Six steps: collect, parse, group, measure, detect, check. Results feed the dashboard and Milestone 2." style={{ width: "100%", display: "block" }} /></div>
+    <div className="card"><img src="/pipeline.svg" alt="Six steps: collect, parse, group, measure, detect, check. Results feed the dashboard and the log analysis agent." style={{ width: "100%", display: "block" }} /></div>
   </div>
 );
 
@@ -96,10 +96,10 @@ export default function App() {
             <button key={id} className={id === route.dataset ? "on" : ""} aria-pressed={id === route.dataset} onClick={() => switchDataset(id)}>{d.name}<small>{d.sub}</small></button>
           ))}
         </div>}
-        <div className="nav-label">Milestone 2</div>
+        <div className="nav-label">Log analysis</div>
         <button className={`nav-item ${route.section === "agent" ? "active" : ""}`} onClick={() => navigate(`/agent/${route.dataset}`)}>Log analysis agent</button>
         <button className={`nav-item ${route.section === "results" ? "active" : ""}`} onClick={() => navigate(`/results/${route.dataset}`)}>Results and evals</button>
-        <div className="nav-label">Milestone 1</div>
+        <div className="nav-label">Data analysis</div>
         <button className={`nav-item ${isData ? "active" : ""}`} onClick={() => navigate(`/data/${route.dataset}/overview`)}>Dataset analysis</button>
         {isData && (
           <div style={{ paddingLeft: 10 }}>

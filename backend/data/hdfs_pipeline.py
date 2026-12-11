@@ -47,7 +47,7 @@ MODES = [
     ("stale_replica", "Duplicate or orphan copy", "A DataNode reported a copy the NameNode did not expect.", "Look for late block reports or files deleted during a write."),
     ("empty_packet", "Empty packet", "DataNodes received empty packets during the write.", "Check the writing client."),
     ("re_replication", "Extra re-replication", "The block had to be copied again to other nodes.", "Check for a slow or overloaded DataNode. Healthy blocks do this sometimes too."),
-    ("unexplained", "No clear log signal", "Labelled as failed, but its event counts match none of the patterns above.", "Needs sequence or timing models (Milestone 2)."),
+    ("unexplained", "No clear log signal", "Labelled as failed, but its event counts match none of the patterns above.", "Needs sequence or timing models."),
 ]
 
 
@@ -326,6 +326,9 @@ def main():
         {"title": f"Top failure type: {top['name'].lower()}", "metric": f"{top['share']:.0%} of failures", "page": "anomalies",
          "detail": f"{top['why']} This happened to {top['failed']:,} failed blocks and only {top['healthy']:,} healthy ones."},
     ]})
+    from . import clusters      # imported here: clusters reads this module's names
+    per_min = pd.DataFrame.from_dict({t: S["ev_min"][k] for t, (k, _) in by_time.items()}, orient="index")
+    clusters.build(per_min.reindex(columns=EVENTS).fillna(0).sort_index(), m)
     step("wrote outputs")
     for c in checks:
         print("   ", c["status"].upper(), c["check"], "|", c["actual"], "|", c["why"] if c["status"] != "pass" else "")

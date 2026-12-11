@@ -93,6 +93,6 @@
 <text x="732" y="615" font-size="19" fill="#2a1f14" font-weight="900" text-anchor="start">Dashboard</text>
 <text x="732" y="642" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Findings with evidence</text>
 <rect x="1048" y="580" width="312" height="82" rx="6" fill="#e3d3ae" stroke="#cdbd9a" stroke-width="1.5"/>
-<text x="1068" y="615" font-size="19" fill="#2a1f14" font-weight="900" text-anchor="start">Milestone 2</text>
+<text x="1068" y="615" font-size="19" fill="#2a1f14" font-weight="900" text-anchor="start">Next step</text>
 <text x="1068" y="642" font-size="15" fill="#6f5f48" font-weight="500" text-anchor="start">Log analysis agent</text>
 <text x="40" y="704" font-size="14" fill="#6f5f48" font-weight="500" text-anchor="start">* Scored on the second half of the blocks, using each block's full history. This is detection, not yet prediction.</text></svg>

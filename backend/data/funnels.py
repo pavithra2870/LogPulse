@@ -106,7 +106,7 @@ def hdfs():
             ("2nd copy started", a[1], [f"{a[0] - a[1]:,} lost: the write went quiet after", "the first copy"]),
             ("3rd copy started", a[2], [f"{a[1] - a[2]:,} lost, nearly all with a write", "exception"]),
             ("All 3 copies received", a[3], [f"Only {a[2] - a[3]:,} lost: once all 3 start, the", "write nearly always finishes"]),
-            ("No risky event later", a[4], [f"The other {a[3]:,} hit trouble later, in", "deleting, copying or reporting"]),
+            ("No risky event later", a[4], [f"All {a[3]:,} hit trouble later, in", "deleting, copying or reporting"]),
         ], f"{(a[0] - a[3]) / a[0]:.0%} of failures drop out while writing. All {int(ok.sum()):,} healthy blocks finish, so a missing copy is an early sign."),
     ])
 

@@ -14,7 +14,7 @@ from backend.agents.log_analysis.api import router as agent_router
 from backend.agents.team.api import router as team_router
 from backend.data import config
 
-app = FastAPI(title="LogPulse API", version="1.0", description="OpenStack log analysis results (Milestone 1)")
+app = FastAPI(title="LogPulse API", version="1.0", description="OpenStack and HDFS log analysis results")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 app.include_router(agent_router)
 app.include_router(team_router)
@@ -98,7 +98,7 @@ def model_lab():
 
 # ---------------------------------------------------------------- HDFS dataset
 HDFS_OUT = config.ROOT / "data" / "processed" / "hdfs"
-HDFS_SECTIONS = ["overview", "timeline", "events", "failures", "nodes", "quality", "insights"]
+HDFS_SECTIONS = ["overview", "timeline", "events", "failures", "nodes", "quality", "insights", "clusters"]
 
 
 @app.get("/api/hdfs/section/{name}")

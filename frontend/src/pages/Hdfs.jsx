@@ -63,8 +63,26 @@ function BlockLines({ block }) {
     </div>
   );
 }
+function Groups({ g }) {
+  const max = Math.max(...g.groups.map((x) => x.blocks));
+  return (
+    <Card title={`Kinds of failure found by clustering: ${g.k}`} sub={`k-means grouped the failed blocks by which messages they logged. It saw no labels and none of our ${g.n_rules} patterns.`}>
+      <div className="table-wrap" style={{ maxHeight: 440 }}><table>
+        <thead><tr><th>What sets the group apart</th><th className="num">Failed blocks</th><th style={{ width: "18%" }} /><th>Our pattern for it</th></tr></thead>
+        <tbody>{g.groups.map((x, i) => (
+          <tr key={i}><td>{x.events.length ? x.events.join(" + ") : <span className="muted">{x.rule_share < 0.9 ? "Mixed: no single message in common" : "No unusual message: something expected is missing"}</span>}</td>
+            <td className="num">{int(x.blocks)}</td>
+            <td><div className="bar-track"><div className="bar-fill" style={{ width: `${(x.blocks / max) * 100}%`, background: "var(--brown)" }} /></div></td>
+            <td>{x.rule}{x.rule_share < 0.9 && <span className="small muted"> ({pct(x.rule_share, 0)} of the group)</span>}</td></tr>))}
+        </tbody>
+      </table></div>
+      <p className="small muted mt">Agreement with loghub's own failure types (1.00 means identical): clustering {g.match_clusters.toFixed(2)}, our patterns {g.match_rules.toFixed(2)}. So the patterns stay in charge. Clustering shows where one pattern hides several kinds. The number of groups is capped at {g.k}.</p>
+    </Card>
+  );
+}
 export function HAnomalies() {
   const { data: f, err } = useH("failures");
+  const { data: c } = useH("clusters");
   const [mode, setMode] = useState("write_exception");
   const [blk, setBlk] = useState(null);
   if (!f) return <Loading err={err} />;
@@ -99,6 +117,7 @@ export function HAnomalies() {
           <p className="small muted mt">{int(M.failed)} failed blocks and {int(M.healthy)} healthy blocks show this pattern, so {pct(M.risk)} of matches are real failures.</p>
         </Card>
       </div>
+      {c && <Groups g={c.failures} />}
       <Card title={`Evidence: ${M.name.toLowerCase()}`} sub="Every log line of one failed block, in order">
         <div className="row" style={{ marginBottom: 10 }}>{M.examples.map((b) => <button key={b} className={`chip ${b === block ? "on" : ""}`} onClick={() => setBlk(b)}>{b}</button>)}</div>
         <BlockLines block={block} />

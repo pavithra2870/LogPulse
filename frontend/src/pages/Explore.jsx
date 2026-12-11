@@ -70,14 +70,19 @@ export default function Explore() {
 }
 
 /* ================= HDFS ================= */
+const PHASE = { writing: "#8c4a12", reading: "#7d9420", cleanup: "#dfa31c" };
 const VIEW = [{ value: "lines", label: "All activity" }, { value: "problems", label: "Problems only" }];
 export function HExplore() {
   const { data: t, err } = useFetch("/api/hdfs/section/timeline");
   const { data: e } = useFetch("/api/hdfs/section/events");
   const { data: o } = useFetch("/api/hdfs/section/overview");
+  const { data: c } = useFetch("/api/hdfs/section/clusters");
   const [view, setView] = useState("lines");
   if (!t || !e || !o) return <Loading err={err} />;
   const rows = t.rows.map((r) => ({ ...r, x: ts(r.t), y: r[view] }));
+  const phases = c?.phases;
+  const phaseAt = new Map(phases?.windows.map((w) => [w.t, w.key]));
+  const phaseName = (r) => phases?.kinds.find((k) => k.key === phaseAt.get(r.t))?.name;
   const top = rows.reduce((a, b) => (b.lines > a.lines ? b : a));
   const pick = ["E7", "E13", "E27", "E28", "E20", "E25", "E4", "E5"].map((id) => e.events.find((x) => x.id === id));
   return (
@@ -87,8 +92,16 @@ export function HExplore() {
       <Card title="1. Does a busy period mean trouble?" right={<Seg value={view} options={VIEW} onChange={setView} />}>
         <Answer>{view === "lines" ? "No. The tallest spike is only a routine cleanup of old files. The red dots are the real trouble." : "Problems come in bursts. The red dots are where problems grew much faster than activity."}</Answer>
         <TimeSeries rows={rows} height={260} yFmt={compact} xFmt={dt} marks={view === "lines" ? [{ x: top.x, label: "Routine cleanup: harmless" }] : []}
-          tipFmt={(r) => <><b>{dt(r.t)}</b> · {int(r.lines)} lines, {int(r.problems)} problems</>} />
+          strip={phases && ((r) => PHASE[phaseAt.get(r.t)])}
+          tipFmt={(r) => <><b>{dt(r.t)}</b> · {int(r.lines)} lines, {int(r.problems)} problems{phaseName(r) ? ` · ${phaseName(r)}` : ""}</>} />
         <p className="small muted">Height = {view === "lines" ? "log lines" : "problem messages"} every 10 minutes.</p>
+        {phases && (<>
+          <div className="legend mt">
+            {phases.kinds.map((k) => <span key={k.key}><i className="swatch" style={{ background: PHASE[k.key] }} />{k.name} · {int(k.windows)} windows</span>)}
+            <span><i className="swatch" style={{ background: "var(--sunk)" }} />Too quiet to tell</span>
+          </div>
+          <p className="small muted mt">The colour strip is what the cluster was doing. We did not tell it: k-means clustering grouped the 10-minute windows by their mix of messages and found {phases.k} kinds.</p>
+        </>)}
         <div className="grid g2 mt">
           <div className="callout"><b>{dt(top.t)}: looks bad, is fine.</b> {int(top.lines)} lines, {pct(top.deletes / top.lines, 0)} of them routine deletes.</div>
           <div className="callout crit"><b>{dt(t.spikes[0].start)}: looks fine, is bad.</b> Only {int(t.spikes[0].lines)} lines, but {int(t.spikes[0].problems)} problems.</div>
