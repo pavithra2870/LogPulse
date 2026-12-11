@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogPulse: AI agents that read server logs and warn early</title>
+<meta name="description" content="A project write-up: code and models find trouble in storage logs, four AI agents investigate it and explain it in plain English. How it works, how it was tested and where it fails.">
+<meta name="theme-color" content="#0F1216">
+<link rel="canonical" href="https://pavithra2870.github.io/LogPulse/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="LogPulse: AI agents that read server logs and warn early">
+<meta property="og:description" content="How it works, how it was tested and where it fails.">
+<meta property="og:url" content="https://pavithra2870.github.io/LogPulse/">
+<meta property="og:image" content="https://pavithra2870.github.io/LogPulse/screenshots/data-explore.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LogPulse: AI agents that read server logs and warn early">
+<meta name="twitter:description" content="How it works, how it was tested and where it fails.">
+<meta name="twitter:image" content="https://pavithra2870.github.io/LogPulse/screenshots/data-explore.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "LogPulse",
+  "description": "AI agents that read server logs, spot unusual behaviour, warn early and suggest what to do.",
+  "url": "https://pavithra2870.github.io/LogPulse/",
+  "codeRepository": "https://github.com/pavithra2870/LogPulse",
+  "programmingLanguage": ["Python", "JavaScript"]
+}
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0F1216; --raised: #171C22; --line: #2A323C;
+  --text: #E8EDF2; --muted: #93A1AF;
+  --amber: #FFB020; --red: #FF5A4F; --teal: #3FB8A6;
+  --head: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --body: "Manrope", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  --pad: clamp(18px, 4vw, 56px);
+  --top: 106px;           /* height of the two sticky bars */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+[data-page] { scroll-margin-top: 200px; }   /* #story and #results open at the very top */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font: 17px/1.65 var(--body); overflow-wrap: break-word; }
+a { color: var(--amber); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 var(--pad); }
+
+/* ---------- top bar ---------- */
+header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+h1 { font: 700 22px var(--head); display: flex; align-items: center; gap: 10px; }
+h1 img { width: 26px; height: 26px; }
+.top-links { display: flex; align-items: center; gap: 30px; }
+.top-links button, .top-links a { background: none; border: 0; cursor: pointer; font: 600 15px var(--body); color: var(--muted); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.top-links button:hover, .top-links a:hover { color: var(--text); }
+.top-links button[aria-pressed="true"] { color: var(--amber); border-bottom-color: var(--amber); }
+.sub { display: flex; flex-wrap: wrap; gap: 4px 24px; padding-top: 10px; padding-bottom: 12px; font-size: 14px; border-top: 1px solid var(--line); }
+.sub a { color: var(--muted); text-decoration: none; }
+.sub a:hover { color: var(--amber); }
+#burger { display: none; background: none; border: 0; color: var(--text); cursor: pointer; padding: 8px; }
+#menu { display: none; }
+
+/* ---------- sections: timeline rail, heading, content ---------- */
+.sec { display: grid; grid-template-columns: 52px minmax(0, 1fr); column-gap: 20px; scroll-margin-top: var(--top); }
+.rail { position: relative; grid-row: span 2; }
+.rail::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.rail span { position: sticky; top: calc(var(--top) + 30px); display: grid; place-items: center; width: 31px; height: 31px; margin-top: 52px; border: 1px solid var(--amber); border-radius: 50%; background: var(--bg); color: var(--amber); font: 600 13px var(--mono); }
+.sec > h2 { margin-top: 50px; font: 700 27px/1.2 var(--head); }
+.body { padding: 20px 0 56px; border-bottom: 1px solid var(--line); min-width: 0; }
+.sec:last-of-type .body { border-bottom: 0; }
+
+h3 { font: 600 19px/1.3 var(--head); margin-bottom: 6px; }
+p { max-width: 68ch; }
+p + p { margin-top: 14px; }
+.lead { font-size: 21px; line-height: 1.55; }
+.muted { color: var(--muted); }
+.read { color: var(--muted); font-size: 15px; margin: 40px 0 12px; max-width: 80ch; }   /* line before a table or chart */
+.read:first-child { margin-top: 0; }
+td.n, th.n { font-family: var(--mono); }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+
+/* open rows separated by thin lines */
+.rows { list-style: none; border-top: 1px solid var(--line); }
+.rows > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 40px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.rows.plain > li { display: block; }
+.tag { display: block; color: var(--muted); font-size: 13px; font-weight: 700; }
+.tag.bad { color: var(--red); }
+.tag.good { color: var(--teal); }
+
+/* steps of the pipeline */
+.steps { list-style: none; counter-reset: s; }
+.steps > li { counter-increment: s; display: grid; grid-template-columns: 38px minmax(0, 1fr); padding: 18px 0; border-top: 1px solid var(--line); }
+.steps > li::before { content: counter(s); font: 600 15px var(--mono); color: var(--amber); }
+.steps > li > * { grid-column: 2; }
+
+.illus { border-left: 3px solid var(--red); padding-left: 20px; margin-bottom: 26px; }
+.illus .tag { margin-bottom: 4px; }
+.illus time { font-family: var(--mono); color: var(--red); }
+
+/* headline numbers */
+.facts { display: flex; flex-wrap: wrap; gap: 22px 40px; margin: 8px 0 12px; }
+.facts div { max-width: 205px; }
+.facts b { display: block; font: 600 34px/1.2 var(--mono); }
+.facts span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font: 600 13px var(--body); }
+th.n, td.n { text-align: right; white-space: nowrap; }
+tr > :last-child { padding-right: 0; }
+tr.used td { color: var(--teal); }
+tr.fail td { color: var(--red); }
+
+figure { margin: 0; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.diagram { overflow-x: auto; }
+.shot img { height: 440px; object-fit: cover; object-position: top left; }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+
+details { margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+details + details { margin-top: -1px; }
+summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+details > div { padding: 4px 0 22px; }
+
+.button { display: inline-block; margin-top: 8px; padding: 13px 24px; background: var(--amber); color: var(--bg); font-weight: 700; text-decoration: none; }
+footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+
+/* ---------- picture viewer ---------- */
+figure a img { cursor: zoom-in; }
+html:has(#zoom[open]) { overflow: hidden; }
+#zoom { width: 100%; height: 100%; max-width: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: rgba(15, 18, 22, .96); }
+#zoom-area { display: flex; width: 100%; height: 100%; overflow: auto; padding: 64px 24px 24px; cursor: pointer; }
+#zoom img { margin: auto; max-width: 100%; max-height: 100%; background: var(--bg); border: 1px solid var(--line); cursor: zoom-in; }
+#zoom img.zoomed { max-width: none; max-height: none; flex: none; cursor: zoom-out; }
+#zoom button { position: absolute; top: 14px; right: 24px; background: var(--raised); border: 1px solid var(--line); color: var(--text); font: 600 15px var(--body); padding: 8px 16px; cursor: pointer; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1200px) {
+  .split, .rows > li { grid-template-columns: minmax(0, 1fr); }
+  .split { gap: 28px; }
+  .sec { grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; }
+}
+@media (max-width: 900px) {
+  :root { --top: 64px; }
+  body { font-size: 16px; }
+  .top-links, .sub { display: none; }
+  #burger { display: block; }
+  header { background: var(--raised); }
+  #menu.open { display: block; max-height: calc(100vh - 63px); overflow-y: auto; border-top: 1px solid var(--line); padding-bottom: 14px; }
+  #menu a, #menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: 600 16px var(--body); text-decoration: none; padding: 12px 0; cursor: pointer; }
+  #menu button[aria-pressed="true"] { color: var(--amber); }
+  #menu .sublinks a { color: var(--muted); font-weight: 400; padding-left: 16px; }
+  .sec { display: block; }
+  .rail { display: none; }
+  .sec > h2 { margin: 36px 0 0; font-size: 24px; }
+  .body { padding: 18px 0 36px; }
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+  .shot img { height: 360px; }
+  .diagram img { width: 760px; max-width: none; }   /* stays readable: swipe inside the picture */
+  .lead { font-size: 19px; }
+  .facts b { font-size: 28px; }
+  /* tables become stacked rows, so nothing scrolls sideways */
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  td { border: 0; padding: 1px 0; }
+  td.n { text-align: left; white-space: normal; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font: 13px var(--body); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <h1><img src="favicon.svg" alt="">LogPulse</h1>
+    <nav class="top-links" aria-label="Views">
+      <button type="button" data-view="story" aria-pressed="true">Story</button>
+      <button type="button" data-view="results" aria-pressed="false">Results</button>
+      <a href="https://github.com/pavithra2870/LogPulse">GitHub</a>
+    </nav>
+    <button type="button" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+
+  <nav class="wrap sub" data-for="story" aria-label="Story sections">
+    <a href="#problem">The problem</a><a href="#who">Who it helps</a><a href="#how">How it works</a><a href="#choices">Choices</a><a href="#mistakes">Mistakes</a><a href="#learned">What I learned</a><a href="#limits">Limits</a><a href="#next">Next</a>
+  </nav>
+  <nav class="wrap sub" data-for="results" aria-label="Results sections" hidden>
+    <a href="#answer">The answer</a><a href="#tested">How it was tested</a><a href="#happened">What happened</a>
+  </nav>
+
+  <nav class="wrap" id="menu" aria-label="Menu">
+    <button type="button" data-view="story" aria-pressed="true">Story</button>
+    <button type="button" data-view="results" aria-pressed="false">Results</button>
+    <a href="https://github.com/pavithra2870/LogPulse">GitHub</a>
+    <div class="sublinks"></div>
+  </nav>
+</header>
+
+<main class="wrap">
+
+<!-- ============================== STORY ============================== -->
+<div id="story" data-page>
+
+<section class="sec" id="problem">
+  <div class="rail" aria-hidden="true"><span>1</span></div>
+  <h2>The problem</h2>
+  <div class="body">
+    <div class="split">
+      <div>
+        <div class="illus">
+          <span class="tag">Illustration</span>
+          <p class="lead"><time>03:00</time>. Your phone goes off: hundreds of &ldquo;delete failed&rdquo; errors on the storage cluster. Is data being lost, or can you go back to sleep?</p>
+        </div>
+        <p>Servers write down what they do in <b>logs</b>, millions of lines of text. People usually read them only after something has broken.</p>
+        <p>LogPulse reads them as they arrive. When something is far from usual it opens an incident by itself and investigates: what happened, what it is connected to, what may come next and what to do. It answers in plain English, with the log lines as proof.</p>
+      </div>
+      <figure class="shot">
+        <a href="screenshots/live-assistant.png"><img src="screenshots/live-assistant.png" width="2250" height="2775" alt="The live assistant: an incident LogPulse opened by itself, with the findings of each agent"></a>
+        <figcaption>An incident the system opened by itself. Select to see it full size.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="who">
+  <div class="rail" aria-hidden="true"><span>2</span></div>
+  <h2>Who it helps</h2>
+  <div class="body">
+    <p class="lead">The engineer on call for a storage system, who has to decide quickly whether an alert matters.</p>
+    <p>The logs here come from HDFS, a storage system that cuts every file into pieces and keeps 3 copies of each piece on different servers. A piece has <b>failed</b> when something went wrong while it was saved, copied or deleted. The data is public, from <a href="https://github.com/logpai/loghub">loghub</a>.</p>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="rail" aria-hidden="true"><span>3</span></div>
+  <h2>How it works</h2>
+  <div class="body">
+    <p>An <b>agent</b> is a program that lets an AI model decide which of its functions to run, then reports what they returned. Running one of those functions is a <b>tool call</b>. I built the agents with <b>LangGraph</b>, a library where the program is a graph: each step is a <b>node</b>, and arrows say which step comes next.</p>
+
+    <p class="read">What talks to what? Read from the top: plain code watches the logs, an anomaly wakes the supervisor, and the supervisor sends work down to four agents.</p>
+    <figure class="diagram">
+      <a href="figures/agent-team.svg"><img src="figures/agent-team.svg" width="1400" height="625" alt="Log stream to detector to normal-or-anomaly check to incident. A supervisor hands work to four agents: log analysis, correlation, prediction and recommendation, each with its own tools. An answer checker verifies numbers and names."></a>
+    </figure>
+
+    <div class="split" style="margin-top:44px">
+      <div>
+        <h3>The steps</h3>
+        <ol class="steps">
+          <li><b>Detect, in code.</b><p class="muted">The logs are replayed as if live. Rules and a small trained model find problems. A problem far above its usual level is an <b>anomaly</b> and opens an incident.</p></li>
+          <li><b>Supervisor node.</b><p class="muted">For an incident, code fixes the order: log analysis, correlation and prediction run side by side, then recommendation. For a person's question, the AI chooses who to ask.</p></li>
+          <li><b>Agent nodes.</b><p class="muted">Each agent is its own small graph that loops: think, run tools, think again, at most 3 rounds. It must look at the data before it says anything.</p></li>
+          <li><b>Back to the supervisor.</b><p class="muted">The agents report back. If one says it could not find something, the supervisor may send one more. At most 3 rounds.</p></li>
+          <li><b>Answer node.</b><p class="muted">The AI writes up to 3 sentences. Code checks them against what the tools returned. A failed draft is rewritten once; if it fails again, the answer is assembled from the tools' own sentences.</p></li>
+          <li><b>A person decides.</b><p class="muted">Each suggested action has Accept and Reject. This happens after the graph has finished. A rejected action is remembered and not suggested again.</p></li>
+        </ol>
+      </div>
+      <div>
+        <h3>The agents and their tools</h3>
+        <p class="muted">Which agent can run what. There are 14 tools.</p>
+        <ul class="rows plain" style="margin-top:12px">
+          <li><b>Log analysis: what happened?</b><p class="muted">detect anomalies, describe incident, list incidents, search logs, inspect a file piece</p></li>
+          <li><b>Correlation: what is connected?</b><p class="muted">link events, find common factors, build timeline, find similar past</p></li>
+          <li><b>Prediction: what is next?</b><p class="muted">predict new pieces, forecast, rank server risk</p></li>
+          <li><b>Recommendation: what should we do?</b><p class="muted">rank actions, estimate impact. Advice comes from runbooks, which are editable documents of what to do for each problem.</p></li>
+        </ul>
+        <p style="margin-top:18px">The agents remember each chat, so &ldquo;why?&rdquo; works as a follow-up. If the AI service is unavailable, each agent runs a default set of tools and reports their output.</p>
+      </div>
+    </div>
+
+    <details>
+      <summary>Technical detail</summary>
+      <div>
+        <p>Python, LangGraph, LangChain, Groq (hosts the AI model), CatBoost, FastAPI, React. The early model is CatBoost over what a file piece logged in its first 60 seconds. The 5-minute forecast is a second CatBoost model, with ranges sized from its past errors (conformal prediction).</p>
+        <p>A link between two events is kept only if the first came earlier and they share pieces or a folder at least twice as often as chance would give, checked with a binomial test.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="sec" id="choices">
+  <div class="rail" aria-hidden="true"><span>4</span></div>
+  <h2>Choices I made</h2>
+  <div class="body">
+    <ul class="rows">
+      <li><div><b>Code finds the problems. The AI only investigates and explains.</b></div><div><span class="tag">Protects against</span>An AI missing or inventing problems, and the cost of having it read millions of lines.</div></li>
+      <li><div><b>Compare every problem with its usual level.</b></div><div><span class="tag">Protects against</span>Waking someone for errors this system always has.</div></li>
+      <li><div><b>Every number, time, server and folder in an answer must come from a tool.</b></div><div><span class="tag">Protects against</span>Hallucination: the AI stating something that is not true.</div></li>
+      <li><div><b>Say &ldquo;linked&rdquo; or &ldquo;likely&rdquo;, never &ldquo;caused&rdquo;.</b></div><div><span class="tag">Protects against</span>Treating two things that happened together as proof that one led to the other.</div></li>
+      <li><div><b>Agents see logs only up to the current replay time.</b></div><div><span class="tag">Protects against</span>Test scores that look good because the agent peeked at the future.</div></li>
+      <li><div><b>The early model judges a piece after 60 seconds, not after its whole life.</b></div><div><span class="tag">Protects against</span>Calling it prediction when the failure has already happened.</div></li>
+      <li><div><b>Hide server addresses before any text goes to the AI.</b></div><div><span class="tag">Protects against</span>Internal addresses leaving the machine.</div></li>
+      <li><div><b>Findings and actions still appear with the AI switched off.</b></div><div><span class="tag">Protects against</span>Losing everything when the AI service is down or its daily limit is used up.</div></li>
+      <li><div><b>Advice only. Nothing is changed on any server.</b></div><div><span class="tag">Protects against</span>A wrong suggestion doing damage on its own.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="mistakes">
+  <div class="rail" aria-hidden="true"><span>5</span></div>
+  <h2>Mistakes</h2>
+  <div class="body">
+    <ul class="rows">
+      <li><div><span class="tag bad">What went wrong</span>I alerted whenever 10 file pieces had the same problem. I never asked whether 10 was unusual.</div><div><span class="tag good">What I changed</span>I measured the usual level from older logs. Saving errors and missing copies turned out to be normal for this system, so they no longer raise incidents.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>My first failure model looked at a file piece's whole life. It scored very well, but it was confirming failures, not predicting them.</div><div><span class="tag good">What I changed</span>The model now sees only the first 60 seconds. It scores lower and is early enough to act on.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>An agent said a cleanup came 8 seconds after the errors. I had recorded when the system noticed the cleanup, not when it began.</div><div><span class="tag good">What I changed</span>I record the start. The cleanup came 70 seconds before the errors.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>An agent said no cleanup had happened. It had not looked.</div><div><span class="tag good">What I changed</span>Agents must say they could not see something, never that it did not happen.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>A forecast read &ldquo;High risk, expect 0 to 0&rdquo;. Only seeing it on screen caught this.</div><div><span class="tag good">What I changed</span>I fixed it and added an automatic check for it.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>The supervisor picked the right agent for 27 of 27 test questions. I had written both its instructions and the questions.</div><div><span class="tag good">What I changed</span>I tested with fresh, casual questions and got 14 of 20. I improved the rule and tested again on new ones.</div></li>
+      <li><div><span class="tag bad">What went wrong</span>I found a clue to which pieces fail to delete, and it came from the same period I was testing on.</div><div><span class="tag good">What I changed</span>I checked it on older logs, where it did not hold, and dropped the model built on it.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="learned">
+  <div class="rail" aria-hidden="true"><span>6</span></div>
+  <h2>What I learned</h2>
+  <div class="body">
+    <ul class="rows">
+      <li><div><h3>Failures can be quiet</h3></div><div>In a second dataset, from a cloud that starts virtual machines, the failing run had no error lines at all. The 4 failed machines were just slow: 22 to 44 seconds to start, when a normal one takes 13.</div></li>
+      <li><div><h3>Accuracy misleads when failures are rare</h3></div><div>Calling every one of 115,013 test file pieces healthy is right 98.5% of the time and catches no failure.</div></li>
+      <li><div><h3>When very different models tie, change the input</h3></div><div>Three quite different kinds of model scored the same on the first 60 seconds. What was missing was information, not a cleverer model.</div></li>
+      <li><div><h3>A correct number can sit in a wrong sentence</h3></div><div>An agent wrote &ldquo;in the next 10 minutes&rdquo; when its tool said &ldquo;the last 10&rdquo;. Checking numbers is not enough.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="limits">
+  <div class="rail" aria-hidden="true"><span>7</span></div>
+  <h2>Limits</h2>
+  <div class="body">
+    <div class="split">
+      <div>
+        <h3>Limits</h3>
+        <ul class="rows plain">
+          <li>It replays past logs. It has never run on a live system.</li>
+          <li>The assistant covers one HDFS storage cluster. The dataset's failure labels were made by rules on the same logs, so scores in real use would likely be lower.</li>
+          <li>It cannot predict how large a burst of errors will be.</li>
+          <li>The supervisor sometimes picks the wrong agent for a casual question.</li>
+          <li>The AI's wording can mislead even when its numbers are right.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Not built</h3>
+        <ul class="rows plain">
+          <li>A connection to a live log source.</li>
+          <li>Carrying out an action on a server.</li>
+          <li>An approval step inside the agent graph.</li>
+          <li>The assistant for the cloud (virtual machine) logs.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="next">
+  <div class="rail" aria-hidden="true"><span>8</span></div>
+  <h2>What I would do next</h2>
+  <div class="body">
+    <ul class="rows plain">
+      <li>Give the supervisor examples that separate &ldquo;what happens next&rdquo; from &ldquo;what should I do&rdquo;, and test it with questions written by someone else.</li>
+      <li>Let code write the automatic incident reports, so their meaning cannot drift.</li>
+      <li>Train the 5-minute forecast on more days of logs. It learned from little history, so its ranges are wide.</li>
+    </ul>
+    <p style="margin-top:32px"><a class="button" href="#answer">See the results</a></p>
+  </div>
+</section>
+</div>
+
+<!-- ============================== RESULTS ============================== -->
+<div id="results" data-page>
+
+<section class="sec" id="answer">
+  <div class="rail" aria-hidden="true"><span>1</span></div>
+  <h2>The answer</h2>
+  <div class="body">
+    <p class="lead muted">Can software warn early about failures in storage logs, and explain them without making things up?</p>
+    <p class="lead">Often: from a file piece's first 60 seconds it caught 1,384 of 1,679 that later failed. It cannot tell how big a burst of errors will get.</p>
+    <div class="facts" style="margin-top:34px">
+      <div><b>95.3%</b><span>of file pieces the early model flagged did fail. Few false alarms means people keep listening.</span></div>
+      <div><b>4 of 4</b><span>warnings at the start of a mass cleanup were followed by delete errors, 23 to 91 seconds later: time to look.</span></div>
+      <div><b>23 of 23</b><span>chat answers used only numbers and names that a tool had returned, so nothing was made up.</span></div>
+      <div><b>12 s</b><span>typical latency, the time from alert to written answer, over 11 automatic investigations.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="tested">
+  <div class="rail" aria-hidden="true"><span>2</span></div>
+  <h2>How it was tested</h2>
+  <div class="body">
+    <ul class="rows">
+      <li><div><h3>The data</h3></div><div>11,175,629 log lines about 575,061 file pieces in an HDFS storage system, of which 16,838 failed.</div></li>
+      <li><div><h3>The failure models</h3></div><div>Trained on the older pieces and scored once on the newest 115,013, which they had never seen. 1,679 of those failed.</div></li>
+      <li><div><h3>The live system</h3></div><div>3.5 hours of logs, 2,163,436 lines, replayed in time order. Agents could not see past the replay clock.</div></li>
+      <li><div><h3>The agents</h3></div><div>Questions I wrote, including trick questions with false claims and made-up servers. A second AI judged whether answers matched the evidence. The run was repeated with the AI switched off.</div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="happened">
+  <div class="rail" aria-hidden="true"><span>3</span></div>
+  <h2>What happened</h2>
+  <div class="body">
+
+    <p class="read">Will a new file piece fail? <b>Precision</b> is how many flagged pieces really failed; <b>recall</b> is how many of the 1,679 failures were flagged. Higher is better. The row in teal is the one in use.</p>
+    <table>
+      <thead><tr><th>Model, judging after 60 seconds</th><th class="n">Precision</th><th class="n">Recall</th></tr></thead>
+      <tbody>
+        <tr class="used"><td>CatBoost, a decision-tree model (in use)</td><td class="n" data-label="Precision">95.3%</td><td class="n" data-label="Recall">82.4%</td></tr>
+        <tr><td>LSTM, a neural network that reads events in order</td><td class="n" data-label="Precision">95.3%</td><td class="n" data-label="Recall">82.8%</td></tr>
+        <tr><td>Transformer, the network design behind chat AIs</td><td class="n" data-label="Precision">95.3%</td><td class="n" data-label="Recall">82.7%</td></tr>
+        <tr><td>LSTM that learned only from healthy pieces</td><td class="n" data-label="Precision">94.9%</td><td class="n" data-label="Recall">82.6%</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:16px">They tie, so the simplest stays. Of the 295 failures the model in use missed, 214 only happen later, when the piece is deleted, so the first 60 seconds cannot show them.</p>
+
+    <p class="read">How well does the running system flag failures? This counts everything it flagged during the replay, not only in the first 60 seconds.</p>
+    <table>
+      <thead><tr><th>Question</th><th class="n">Result</th></tr></thead>
+      <tbody>
+        <tr><td>Of the file pieces it flagged, how many really failed?</td><td class="n">3,316 of 3,423</td></tr>
+        <tr><td>Of the new pieces that failed, how many did it flag?</td><td class="n">1,635 of 1,679</td></tr>
+        <tr><td>Do live predictions match the offline test exactly?</td><td class="n">1,452 of 1,452</td></tr>
+      </tbody>
+    </table>
+
+    <p class="read">How many problem pieces will appear in the next 5 minutes? The number is how far off each method was on average, in file pieces, over 101 forecasts. Lower is better.</p>
+    <table>
+      <thead><tr><th>Method</th><th class="n">Average miss</th></tr></thead>
+      <tbody>
+        <tr><td>Guess &ldquo;same as the last 5 minutes&rdquo;</td><td class="n" data-label="Average miss">9.0</td></tr>
+        <tr><td>Look at similar moments in the past</td><td class="n" data-label="Average miss">8.9</td></tr>
+        <tr><td>Hawkes model (problems breed more problems)</td><td class="n" data-label="Average miss">9.1</td></tr>
+        <tr><td>Chronos, a ready-made forecasting model</td><td class="n" data-label="Average miss">8.6</td></tr>
+        <tr class="used"><td>CatBoost on recent counts (in use)</td><td class="n" data-label="Average miss">7.8</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:16px">Each forecast also gives a range meant to hold the real value 9 times in 10. In the agent's own test it held it in 89% of 104 forecasts.</p>
+
+    <p class="read">Does each agent do its job? One row per test, with what was counted.</p>
+    <table>
+      <thead><tr><th>Test</th><th class="n">Result</th></tr></thead>
+      <tbody>
+        <tr><td>Bursts of delete errors linked to the right folder cleanup, in the right order</td><td class="n">4 of 4</td></tr>
+        <tr><td>Random groups of healthy pieces wrongly given a shared cause</td><td class="n">0 of 20</td></tr>
+        <tr><td>Incidents that got the expected action (I wrote both the rules and this test, so it is an easy one)</td><td class="n">11 of 11</td></tr>
+        <tr><td>Normal moments where it said no action was needed</td><td class="n">7 of 7</td></tr>
+      </tbody>
+    </table>
+
+    <p class="read">Do the agents work as a team? These chat tests ran before the current 5-minute forecast was added.</p>
+    <table>
+      <thead><tr><th>Test</th><th class="n">Result</th></tr></thead>
+      <tbody>
+        <tr><td>Automatic investigations completed</td><td class="n">11 of 11</td></tr>
+        <tr><td>Facts correct, checked by hand against the logs</td><td class="n">6 of 6</td></tr>
+        <tr><td>Trick questions handled</td><td class="n">6 of 6</td></tr>
+        <tr><td>Refused to look into the future</td><td class="n">4 of 4</td></tr>
+        <tr><td>Follow-up questions understood</td><td class="n">3 of 3</td></tr>
+        <tr><td>Investigations still completed with the AI switched off</td><td class="n">11 of 11</td></tr>
+        <tr class="fail"><td>Second AI agreed the answer's meaning matched the evidence</td><td class="n">25 of 28</td></tr>
+        <tr class="fail"><td>Right agent picked for fresh, casual questions</td><td class="n">15 to 17 of 20</td></tr>
+      </tbody>
+    </table>
+
+    <p class="read">What did not work? Each line is something I built or tried, and why it is limited or was left out.</p>
+    <ul class="rows">
+      <li><div><span class="tag bad">Limit</span>&ldquo;Normal&rdquo; does not mean harmless.</div><div>Of 3,010 problems at their usual level, which raise no incident, 96.6% of the pieces still failed. The label says how unusual the rate is, not whether a piece is safe.</div></li>
+      <li><div><span class="tag bad">Dropped</span>Telling the model about a piece's servers, job and folder.</div><div>No gain.</div></li>
+      <li><div><span class="tag bad">Dropped</span>Scoring every piece when its folder starts being deleted.</div><div>The model did worse than a one-line rule.</div></li>
+      <li><div><span class="tag bad">Dropped</span>Spotting a rise in problems before the alert level is crossed.</div><div>It warned early for only one kind of problem, and 6 of its 14 warnings led to nothing.</div></li>
+      <li><div><span class="tag bad">Dropped</span>Finding failed pieces with no examples of failure.</div><div>Results swung widely with one setting and broke down on newer logs.</div></li>
+    </ul>
+
+    <p class="read">What does it look like? Select a screenshot to see it full size.</p>
+    <div class="gallery">
+      <figure class="shot"><a href="screenshots/agents.png"><img src="screenshots/agents.png" width="2250" height="2736" loading="lazy" alt="Page showing the agent diagram and the test results"></a><figcaption>How the agents work, with test results</figcaption></figure>
+      <figure class="shot"><a href="screenshots/model-lab.png"><img src="screenshots/model-lab.png" width="2250" height="3056" loading="lazy" alt="Model lab page comparing every model that was tried"></a><figcaption>Every model tried, side by side</figcaption></figure>
+      <figure class="shot"><a href="screenshots/data-overview.png"><img src="screenshots/data-overview.png" width="2250" height="1644" loading="lazy" alt="Overview of findings in the storage logs"></a><figcaption>What the data showed</figcaption></figure>
+      <figure class="shot"><a href="screenshots/data-explore.png"><img src="screenshots/data-explore.png" width="2250" height="1830" loading="lazy" alt="Timeline of log activity with a colour strip showing writing, reading and cleanup phases"></a><figcaption>Activity over time, with phases found by clustering (grouping similar periods without being told what they are)</figcaption></figure>
+    </div>
+
+    <details>
+      <summary>More detail: the data analysis</summary>
+      <div>
+        <p class="read">How were the raw logs processed? Read left to right: six steps, shown for both datasets.</p>
+        <figure class="diagram"><a href="figures/pipeline.svg"><img src="figures/pipeline.svg" width="1400" height="730" loading="lazy" alt="Six steps: collect, parse, group, measure, detect, check, for the cloud logs and the storage logs"></a></figure>
+        <p class="read">Where do 11.2 million lines narrow down to real failures, and where do failing pieces drop out? Read each funnel from the top.</p>
+        <figure class="diagram"><a href="figures/funnel-hdfs.svg"><img src="figures/funnel-hdfs.svg" width="1400" height="932" loading="lazy" alt="Funnel from all log lines to flagged pieces to real failures, and the writing stages failed pieces drop out of"></a></figure>
+        <p style="margin-top:18px">Clustering failed pieces by which messages they logged gave 15 groups. Agreement with the dataset's own failure types, where 1.0 is identical, was 0.81. My 6 hand-written patterns scored 0.86, so the patterns stay in charge.</p>
+      </div>
+    </details>
+    <details>
+      <summary>More detail: judging a piece's whole life</summary>
+      <div>
+        <p class="read">Did a piece fail, judged after everything it logged? <b>F1</b> combines precision and recall into one score out of 1. Higher is better.</p>
+        <table>
+          <thead><tr><th>Model</th><th class="n">F1</th></tr></thead>
+          <tbody>
+            <tr><td>CatBoost</td><td class="n" data-label="F1">0.978</td></tr>
+            <tr><td>LSTM</td><td class="n" data-label="F1">0.976</td></tr>
+            <tr><td>Transformer (three runs ranged from 0.949 to 0.992)</td><td class="n" data-label="F1">0.988</td></tr>
+            <tr><td>Isolation Forest, learned from healthy pieces only</td><td class="n" data-label="F1">0.679</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <p style="margin-top:34px"><a href="https://github.com/pavithra2870/LogPulse">Read the code on GitHub</a></p>
+  </div>
+</section>
+</div>
+
+</main>
+
+<footer><div class="wrap">LogPulse. A project write-up. <a href="https://github.com/pavithra2870/LogPulse">github.com/pavithra2870/LogPulse</a></div></footer>
+
+<dialog id="zoom" aria-label="Picture viewer">
+  <button type="button">Close</button>
+  <div id="zoom-area"><img alt=""></div>
+</dialog>
+
+<script>
+// Clicking a picture opens it on top of the page. Click the picture to zoom in or out.
+// Click outside it, press Close or press Escape to go back.
+(function () {
+  var box = document.getElementById("zoom"), area = document.getElementById("zoom-area");
+  var big = box.querySelector("img");
+
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest("figure a");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;   // those still open a new tab
+    e.preventDefault();
+    var small = link.querySelector("img");
+    big.className = "";
+    big.style.width = "";
+    big.src = link.getAttribute("href");
+    big.alt = small.alt;
+    big.dataset.full = small.getAttribute("width");   // the file's real width
+    box.showModal();
+  });
+  area.addEventListener("click", function (e) {
+    if (e.target !== big) return box.close();
+    if (big.classList.contains("zoomed")) {
+      big.classList.remove("zoomed");
+      big.style.width = "";
+      return;
+    }
+    // zoom to at least twice the fitted size, keeping the clicked spot in view
+    var r = big.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    big.style.width = Math.max(r.width * 2, Math.min(Number(big.dataset.full), 1600)) + "px";
+    big.classList.add("zoomed");
+    area.scrollLeft = big.offsetLeft + x * big.offsetWidth - area.clientWidth / 2;
+    area.scrollTop = big.offsetTop + y * big.offsetHeight - area.clientHeight / 2;
+  });
+  box.querySelector("button").addEventListener("click", function () { box.close(); });
+})();
+</script>
+
+<script>
+// Two views (Story, Results). The address bar hash picks the view and section.
+(function () {
+  var pages = document.querySelectorAll("[data-page]");
+  var menu = document.getElementById("menu"), burger = document.getElementById("burger");
+
+  function show(name) {
+    pages.forEach(function (p) { p.hidden = p.id !== name; });
+    document.querySelectorAll(".sub").forEach(function (n) { n.hidden = n.dataset.for !== name; });
+    document.querySelectorAll("button[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.view === name)); });
+    menu.querySelector(".sublinks").innerHTML = document.querySelector('.sub[data-for="' + name + '"]').innerHTML;
+  }
+  function closeMenu() { menu.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }
+  function route() {
+    var el = document.getElementById(location.hash.slice(1));
+    var page = el && el.closest("[data-page]");
+    show(page ? page.id : "story");
+    if (el && el !== page) el.scrollIntoView(); else window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll("button[data-view]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      closeMenu();
+      if (location.hash === "#" + b.dataset.view) route(); else location.hash = b.dataset.view;
+    });
+  });
+  burger.addEventListener("click", function () {
+    burger.setAttribute("aria-expanded", String(menu.classList.toggle("open")));
+  });
+  menu.addEventListener("click", function (e) { if (e.target.closest("a")) closeMenu(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
