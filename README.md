@@ -2,6 +2,10 @@
 
 AI agents that read logs, spot unusual behaviour, warn early and suggest what to do.
 
+**Write-up:** https://pavithra2870.github.io/LogPulse/
+
+![Live assistant: an incident the system opened by itself, with each agent's findings](screenshots/live-assistant.png)
+
 ## About
 
 **The problem:** systems write millions of log lines, and engineers usually read them only after something breaks.
@@ -35,11 +39,23 @@ Started at a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 | Prediction | What is next? | early failure model, 5-minute forecast with a range |
 | Recommendation | What should we do? | runbooks, ranked, with your past decisions |
 
+![A supervisor and four agents, each with its own tools](figures/agent-team.svg)
+
 **On screen**
 - **Live assistant:** the replay, incidents, chat, and an **evidence graph** per incident
 - **How the agents work:** the test results
 - **Model lab:** every model tried, side by side
 - **Dataset analysis:** dashboards for both datasets
+
+## Screenshots
+
+| How the agents work | Model lab |
+|---|---|
+| ![Agent diagram and test results](screenshots/agents.png) | ![Model comparisons](screenshots/model-lab.png) |
+
+| Data analysis: overview | Data analysis: activity and clustered phases |
+|---|---|
+| ![HDFS key findings](screenshots/data-overview.png) | ![Timeline with phases found by clustering](screenshots/data-explore.png) |
 
 ## Highlights
 
@@ -68,6 +84,12 @@ Started at a Bosch hackathon: *LogPulse, Predictive Incident Intelligence*.
 | Failed VMs are slow: 22 to 44 s to start, normal is 13.1 s | 16,838 of 575,061 file pieces failed (2.9%) |
 | Only 4 of 198 "abnormal" VMs really failed | 4 of 203 servers: 10-22% of writes linked to failures, average 2.7% |
 | Cloud went quiet for 5.6 hours after a login failure | Biggest spike (644,359 lines in 10 min) was harmless cleanup |
+
+**Clustering (k-means, no labels)** on HDFS:
+- 10-minute windows fall into 3 phases: writing, serving reads, cleaning up.
+- Failed pieces fall into 15 groups. They agree with the dataset's failure types at 0.81 (1.0 = identical); our 6 hand-written patterns score 0.86, so the patterns stay and clustering shows where one pattern hides several kinds.
+
+![How raw logs become findings](figures/pipeline.svg)
 
 ### Will a piece fail? (115,013 unseen pieces, 1,679 failed)
 
@@ -101,6 +123,7 @@ Ranges use conformal prediction. The live "9 in 10" range held 89% of the time.
 - **Surroundings of a piece** (its servers, job, folder): no gain.
 - **Scoring pieces when a cleanup starts:** the model did worse than a one-line rule.
 - **Change-point detection:** warned about 2.5 minutes early for one problem type only, and 6 of 14 flags led to nothing.
+- **Finding failed pieces with no labels (PCA):** results swung widely with one setting and broke down on newer logs.
 
 ### Log analysis agent
 
@@ -250,6 +273,7 @@ venv\Scripts\python -m backend.models.forecast             # needs: pip install 
 | `backend/api` | API |
 | `frontend` | Dashboard |
 | `figures` | Diagrams |
+| `screenshots` | Pictures used here |
 
 ## What to do next
 

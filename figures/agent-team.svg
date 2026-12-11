@@ -31,8 +31,8 @@
 <text x="1136" y="287" font-size="14.5" fill="#6f5f48" font-weight="500" text-anchor="start">must come from a tool</text>
 <path d="M280 258 L474 258" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
 <path d="M920 258 L1114 258" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
-<path d="M1217 150 C1217 190 800 160 760 196" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
-<text x="880" y="174" font-size="14" fill="#a8481f" font-weight="700" text-anchor="middle">an anomaly wakes the supervisor</text>
+<path d="M1217 150 L1217 177 L760 177 L760 196" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)"/>
+<text x="988" y="169" font-size="14" fill="#a8481f" font-weight="700" text-anchor="middle">an anomaly wakes the supervisor</text>
 <path d="M700 316 C700 350 182 340 182 370" fill="none" stroke="#2a1f14" stroke-width="2" marker-end="url(#a)" marker-start="url(#b)"/>
 <rect x="30" y="376" width="305" height="74" rx="6" fill="#5f6d1f"/>
 <text x="46" y="406" font-size="19" fill="#fbf6ea" font-weight="800" text-anchor="start">Log analysis</text>
