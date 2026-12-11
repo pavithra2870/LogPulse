@@ -241,7 +241,8 @@ html:has(#zoom[open]) { overflow: hidden; }
   <h2>Who it helps</h2>
   <div class="body">
     <p class="lead">The engineer on call for a storage system, who has to decide quickly whether an alert matters.</p>
-    <p>The logs here come from HDFS, a storage system that cuts every file into pieces and keeps 3 copies of each piece on different servers. A piece has <b>failed</b> when something went wrong while it was saved, copied or deleted. The data is public, from <a href="https://github.com/logpai/loghub">loghub</a>.</p>
+    <p>I started with logs from OpenStack, software that runs virtual machines. They had 207,820 lines but only 4 failed machines, too little to build and test a system of AI agents on. So I moved to HDFS, which has 11,175,629 lines and far more failures.</p>
+    <p>HDFS is a storage system that cuts every file into pieces and keeps 3 copies of each piece on different servers. A piece has <b>failed</b> when something went wrong while it was saved, copied or deleted. The data is public, from <a href="https://github.com/logpai/loghub">loghub</a>.</p>
   </div>
 </section>
 
@@ -330,7 +331,7 @@ html:has(#zoom[open]) { overflow: hidden; }
   <h2>What I learned</h2>
   <div class="body">
     <ul class="rows">
-      <li><div><h3>Failures can be quiet</h3></div><div>In a second dataset, from a cloud that starts virtual machines, the failing run had no error lines at all. The 4 failed machines were just slow: 22 to 44 seconds to start, when a normal one takes 13.</div></li>
+      <li><div><h3>Failures can be quiet</h3></div><div>In the OpenStack logs, the failing run had no error lines at all. The 4 failed machines were just slow: 22 to 44 seconds to start, when a normal one takes 13.</div></li>
       <li><div><h3>Accuracy misleads when failures are rare</h3></div><div>Calling every one of 115,013 test file pieces healthy is right 98.5% of the time and catches no failure.</div></li>
       <li><div><h3>When very different models tie, change the input</h3></div><div>Three quite different kinds of model scored the same on the first 60 seconds. What was missing was information, not a cleverer model.</div></li>
       <li><div><h3>A correct number can sit in a wrong sentence</h3></div><div>An agent wrote &ldquo;in the next 10 minutes&rdquo; when its tool said &ldquo;the last 10&rdquo;. Checking numbers is not enough.</div></li>
